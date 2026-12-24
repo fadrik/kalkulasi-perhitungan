@@ -303,7 +303,7 @@ object SimulationPdfExporter {
             textSize = 9f
         }
         canvas.drawText(
-            "Catatan: Perhitungan bersifat estimasi. Dokumen dibuat dari aplikasi Simulasi Kredit.",
+            "Catatan: Perhitungan bersifat estimasi. Dokumen dibuat dari aplikasi Kalkulasi.",
             margin,
             y,
             footerPaint

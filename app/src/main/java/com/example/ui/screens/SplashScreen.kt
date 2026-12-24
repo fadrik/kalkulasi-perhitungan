@@ -154,7 +154,7 @@ fun SplashScreen(
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.splash_logo_fad),
-                    contentDescription = "Logo Simulasi Kredit",
+                    contentDescription = "Logo Kalkulasi",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxWidth(0.76f)
@@ -175,7 +175,7 @@ fun SplashScreen(
                     )
                 ) {
                     Text(
-                        text = "Simulasi Kredit",
+                        text = "Kalkulasi",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.ExtraBold,
                         color = SplashTitle,

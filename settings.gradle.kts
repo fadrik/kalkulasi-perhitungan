@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Simulasi Kredit"
+rootProject.name = "Kalkulasi"
 
 include(":app")

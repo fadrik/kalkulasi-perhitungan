@@ -310,7 +310,7 @@ fun SettingsSheet(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = "Simulasi Kredit $APP_VERSION_LABEL",
+                            text = "Kalkulasi $APP_VERSION_LABEL",
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
@@ -326,7 +326,7 @@ fun SettingsSheet(
                             .clickable {
                                 val mailIntent = Intent(Intent.ACTION_SENDTO).apply {
                                     data = Uri.parse("mailto:$SUPPORT_EMAIL")
-                                    putExtra(Intent.EXTRA_SUBJECT, "Support Simulasi Kredit $APP_VERSION_LABEL")
+                                    putExtra(Intent.EXTRA_SUBJECT, "Support Kalkulasi $APP_VERSION_LABEL")
                                 }
                                 runCatching { context.startActivity(mailIntent) }.onFailure {
                                     Toast.makeText(context, "Tidak ada aplikasi email", Toast.LENGTH_SHORT).show()

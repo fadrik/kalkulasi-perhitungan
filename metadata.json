@@ -1,5 +1,5 @@
 {
-  "name": "Simulasi Kredit",
+  "name": "Kalkulasi",
   "description": "Kalkulator simulasi kredit kendaraan lengkap dengan keterangan asuransi All Risk, TLO, dan Kombinasi serta fitur bagikan detail.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

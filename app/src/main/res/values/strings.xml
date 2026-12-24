@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Simulasi Kredit</string>
+    <string name="app_name">Kalkulasi</string>
     <string name="cd_back">Kembali</string>
     <string name="cd_share">Bagikan hasil simulasi</string>
     <string name="cd_copy">Salin teks simulasi</string>
