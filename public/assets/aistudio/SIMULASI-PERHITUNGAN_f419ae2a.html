@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulasi Kredit</title>
+    <link rel="stylesheet" href="style.css">
+<style type="text/css" id="dcoder_stylesheet">
+:root {
+    --color-primary: #673AB7;
+    --color-on-primary: #FFFFFF;
+    --color-background: #E8EAF6;
+    --color-on-background: #1A237E;
+    --color-surface: rgba(255, 255, 255, 0.7);
+    --color-on-surface: #303F9F;
+    --color-surface-container: rgba(255, 255, 255, 0.5);
+    --color-outline: rgba(103, 58, 183, 0.3);
+    --color-error: #D32F2F;
+    --spacing-default: 16px;
+}
+
+body {
+    font-family: 'Roboto', 'Segoe UI', Helvetica, Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: linear-gradient(135deg, #E8EAF6 0%, #D1C4E9 100%);
+    color: var(--color-on-background);
+    font-weight: 400;
+    min-height: 100vh;
+}
+
+#halamanInput, #halamanHasil {
+    width: 95%; 
+    max-width: 1200px; 
+    min-height: auto; 
+    margin: 20px auto; 
+    padding: calc(var(--spacing-default) * 2);
+    box-sizing: border-box;
+    position: relative;
+    background-color: var(--color-surface); 
+    border-radius: 20px;
+    box-shadow: 0 8px 32px 0 rgba(100, 100, 100, 0.25);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--color-outline);
+}
+
+#halamanHasil {
+    display: none;
+    padding-top: calc(var(--spacing-default) * 2);
+}
+
+.header-input {
+    padding-bottom: var(--spacing-default);
+    margin-bottom: calc(var(--spacing-default) * 1.5);
+    border-bottom: 2px solid var(--color-outline);
+    text-align: center;
+}
+
+.header-content {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+}
+
+.header-input h2 {
+    margin: 0;
+    font-size: 1.8rem;
+    color: var(--color-primary);
+    font-weight: 700;
+}
+
+.form-container {
+    display: flex;
+    flex-direction: column; 
+    gap: var(--spacing-default);
+}
+
+@media (min-width: 768px) {
+    .form-container { flex-direction: row; }
+}
+
+.kolom { flex: 1; }
+
+label {
+    display: block;
+    margin-bottom: calc(var(--spacing-default) * 1.5); 
+    font-weight: 500;
+    color: var(--color-on-surface);
+    font-size: 1rem; 
+    position: relative;
+}
+
+input:not([type="checkbox"]), select {
+    padding: 10px 0; 
+    margin-top: 4px;
+    width: 100%;
+    box-sizing: border-box;
+    border-radius: 0; 
+    border: none;
+    border-bottom: 1px solid var(--color-outline); 
+    transition: all 0.3s ease-out;
+    background-color: transparent; 
+    color: var(--color-on-surface);
+    font-size: 1.1rem; 
+    appearance: none;
+}
+
+select {
+    background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23673AB7%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-6.8%200-13.3%202.6-18.4%207.1%200%200%20146.2%20140.7%20146.2%20140.7%205.1%204.9%2011.6%207.6%2018.4%207.6s13.3-2.7%2018.4-7.6l146.2-140.7c5.1-4.9%207.7-11.4%207.7-18.4%200-6.8-2.6-13.3-7.7-18.4z%22%2F%3E%3C%2Fsvg%3E');
+    background-repeat: no-repeat;
+    background-position: right 10px top 50%;
+    background-size: 16px;
+    padding-right: 35px;
+}
+
+input:focus:not([type="checkbox"]), select:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 1px 0 0 var(--color-primary);
+    background-color: transparent;
+}
+
+.card-minimal {
+    padding: calc(var(--spacing-default) * 1.5);
+    background-color: var(--color-surface-container);
+    border-radius: 12px; 
+    margin-top: calc(var(--spacing-default) * 2);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); 
+    border: 1px solid rgba(255, 255, 255, 0.8); 
+}
+.card-minimal h3 {
+    margin-top: 0;
+    font-size: 1.1rem;
+    color: var(--color-primary);
+    border-bottom: 2px solid var(--color-outline);
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+    font-weight: 600;
+}
+
+.checkbox-wrapper {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.checkbox-wrapper input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--color-outline);
+    border-radius: 4px;
+    cursor: pointer;
+    margin-right: 12px;
+    transition: all 0.2s;
+    flex-shrink: 0;
+    position: relative;
+    top: 1px;
+}
+
+.checkbox-wrapper input[type="checkbox"]:checked {
+    background-color: var(--color-primary);
+    border-color: var(--color-primary);
+}
+
+.checkbox-wrapper input[type="checkbox"]:checked::after {
+    content: '✓';
+    color: var(--color-on-primary);
+    font-size: 14px;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.checkbox-wrapper label {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 400;
+}
+
+.btn-minimalist {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    padding: 14px 20px;
+    font-size: 1.1rem;
+    font-weight: 700; 
+    border-radius: 10px;
+    cursor: pointer;
+    margin-top: calc(var(--spacing-default) * 2);
+    display: block;
+    width: 100%;
+    border: none;
+    transition: background-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    text-transform: uppercase;
+    box-shadow: 0 6px 12px rgba(103, 58, 183, 0.4); 
+}
+
+.btn-minimalist:hover {
+    background: #512DA8; 
+    box-shadow: 0 8px 16px rgba(103, 58, 183, 0.5);
+}
+
+/* Tombol Unduh */
+.btn-unduh {
+    background: #2E7D32;
+    margin-top: 15px;
+    box-shadow: 0 6px 12px rgba(46, 125, 50, 0.4);
+}
+.btn-unduh:hover {
+    background: #1B5E20;
+    box-shadow: 0 8px 16px rgba(46, 125, 50, 0.5);
+}
+
+/* Tombol Share */
+.btn-share {
+    background: #0277BD;
+    margin-top: 15px;
+    box-shadow: 0 6px 12px rgba(2, 119, 189, 0.4);
+}
+.btn-share:hover {
+    background: #01579B;
+    box-shadow: 0 8px 16px rgba(2, 119, 189, 0.5);
+}
+
+.btn-kembali-bawah {
+    background: #3949AB;
+    margin-top: 15px;
+}
+.btn-kembali-bawah:hover {
+    background: #283593;
+}
+
+/* --- TABEL HASIL DENGAN GARIS TEPI DAN TENGAH --- */
+#hasil table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0; 
+    margin-top: 10px; 
+    border-radius: 12px;
+    overflow: hidden; 
+    border: 1px solid var(--color-outline); 
+}
+
+#hasil tr:nth-child(even) th, #hasil tr:nth-child(even) td {
+    background-color: var(--color-surface-container); 
+}
+
+#hasil th, #hasil td {
+    padding: 8px 12px;
+    font-size: 0.95rem;
+    background-color: transparent;
+    border-bottom: 1px solid var(--color-outline); 
+    border-right: 1px solid var(--color-outline); 
+}
+
+/* Menghilangkan garis ekstra di tepi memutar tabel */
+#hasil tr:last-child th, #hasil tr:last-child td { border-bottom: none; }
+#hasil th:last-child, #hasil td:last-child { border-right: none; }
+
+#hasil th {
+    font-weight: 500;
+    color: var(--color-on-surface);
+    text-align: left;
+    width: 35%;
+}
+
+#hasil td {
+    font-weight: 400;
+    color: var(--color-on-surface);
+    text-align: right;
+}
+
+#hasil td strong {
+    font-size: 1.0rem;
+    font-weight: 700;
+    color: var(--color-primary);
+}
+
+/* --- PEMISAH KHUSUS UNTUK KOLOM DP DAN PROVISI --- */
+.split-cell {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    min-height: 38px;
+}
+.split-left {
+    flex: 0 0 30%;
+    text-align: left;
+    border-right: 1px solid var(--color-outline); 
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+}
+.split-right {
+    flex: 1;
+    text-align: right;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.samar {
+    opacity: 0.55;
+    font-weight: normal;
+}
+
+.rincian-list { list-style: none; padding: 0; margin: 10px 0; }
+.rincian-list li { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dashed var(--color-outline); font-size: 0.95rem; color: var(--color-on-surface); }
+.formula { background: var(--color-surface-container); padding: 10px; border-radius: 5px; font-family: monospace; font-size: 0.85rem; margin: 10px 0; color: var(--color-on-background); border-left: 3px solid var(--color-primary); }
+
+/* STYLESHEET KHUSUS CETAK/PDF */
+@media print {
+    body { background: #fff !important; color: #000 !important; }
+    #halamanInput, #tombolHalamanInput, .btn-unduh, .btn-share { display: none !important; }
+    #halamanHasil { display: block !important; width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border: none !important; }
+    .card-minimal { box-shadow: none !important; border: 1px solid #ccc !important; }
+    #hasil table, #hasil th, #hasil td, .split-left { border-color: #999 !important; }
+}
+</style>
+</head>
+<body>
+    <div id="halamanInput">
+        <div class="header-input">
+            <div class="header-content">
+                <h2>Detail Simulasi Kredit</h2>
+            </div>
+        </div>
+        <div class="form-container">
+            <div class="kolom">
+                <label class="input-field">
+                    Paket kredit
+                    <select id="paket" onchange="handlePaketChange(this.value)">
+                        <option value="Paket A" selected>Paket A</option>
+                        <option value="Paket B">Paket B</option>
+                        <option value="Paket C">Paket C</option>
+                        <option value="Smartcash">Smartcash</option>
+                        <option value="spesial rate">Spesial Rate</option>
+                        <option value="Paket Bunga spesial">Paket Bunga Spesial</option>
+                        <option value="Paket Bunga 0%">Paket Bunga 0%</option>
+                        <option value="Non Paket">Non Paket</option>
+                    </select>
+                </label>
+
+                <label class="input-field">
+                    Wilayah 
+                    <select id="wilayah">
+                        <option value="1">Wilayah 1 (Sumatera &amp; Sekitarnya)</option>
+                        <option value="2">Wilayah 2 (DKI, Jabar, Banten)</option>
+                        <option value="3" selected>Wilayah 3 (Jateng, Jatim, Bali, dll)</option>
+                    </select>
+                </label>
+
+                <label class="input-field">
+                    Kategori Kendaraan
+                    <select id="kategoriKendaraan">
+                        <option value="pc" selected>PC - Penumpang (Non Bus/Truk)</option>
+                        <option value="lcv">LCV - Truk &amp; Pickup</option>
+                        <option value="bus">BUS</option>
+                    </select>
+                </label>
+
+                <label class="input-field">
+                    Nama Unit (Opsional)
+                    <input type="text" id="namaUnit" placeholder="Contoh: Pajero Sport">
+                </label>
+
+                <label class="input-field">
+                    Harga OTR
+                    <input type="text" id="otr" oninput="formatRupiahInput(this)" placeholder="Masukkan Harga">
+                </label>
+
+                <label class="input-field">
+                    Tenor
+                    <select id="tenor" onchange="handleTenorChange(this.value)">
+                        <option value="12" selected>12 Bulan</option>
+                        <option value="24">24 Bulan</option>
+                        <option value="36">36 Bulan</option>
+                        <option value="48">48 Bulan</option>
+                        <option value="60">60 Bulan</option>
+                        <option value="72">72 Bulan</option>
+                        <option value="84">84 Bulan</option>
+                    </select>
+                </label>
+
+                <label class="input-field">
+                    Jenis Asuransi
+                    <select id="jenisAsuransi">
+                        <option value="allrisk" selected>All Risk (Comprehensive)</option>
+                        <option value="tlo">TLO (Total Loss Only)</option>
+                        <option value="kombinasi">Kombinasi (PC/CV: 1th AR + TLO)</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="kolom">
+                <label class="input-field">
+                    Bunga (%)
+                    <input type="number" step="0.01" id="bunga" value="0" placeholder="Contoh: 3.5">
+                </label>
+                <label class="input-field">
+                    Provisi (%)
+                    <input type="number" step="0.01" id="provisi" value="0" placeholder="Contoh: 1.5">
+                </label>
+                <label class="input-field">
+                    Biaya Admin
+                    <input type="text" id="admin" value="0" oninput="formatRupiahInput(this)" placeholder="Biaya Admin">
+                </label>
+                <label class="input-field">
+                    TJH
+                    <select id="tjh">
+                        <option value="0" selected>Tidak Ada (0)</option>
+                        <option value="100000">100.000</option>
+                        <option value="150000">150.000</option>
+                    </select>
+                </label>
+                <label class="input-field">
+                    Asuransi Lain
+                    <input type="text" id="asuransiLain" value="0" oninput="formatRupiahInput(this)" placeholder="Input Manual">
+                </label>
+                <label class="input-field">
+                    Opsi Perhitungan
+                    <select id="metode" onchange="toggleInputPerhitungan(this.value)">
+                        <option value="persen" selected>DP (%)</option>
+                        <option value="tdp">TDP (Rp)</option>
+                        <option value="angsuran">Angsuran (Rp)</option>
+                    </select>
+                </label>
+                <div id="inputPerhitungan"></div>
+            </div>
+        </div>
+        <div class="checkbox-group card-minimal">
+            <h3>Pengaturan Biaya Masuk PH</h3>
+            <div class="checkbox-wrapper">
+                <input type="checkbox" id="adminMasukPH"> <label for="adminMasukPH">Admin masuk Pokok Hutang</label>
+            </div>
+            <div class="checkbox-wrapper">
+                <input type="checkbox" id="provisiMasukPH"> <label for="provisiMasukPH">Provisi Masuk Pokok Hutang</label>
+            </div>
+            <div class="checkbox-wrapper">
+                <input type="checkbox" id="asuransiMasukPH"> <label for="asuransiMasukPH">Asuransi Masuk Pokok Hutang</label>
+            </div>
+            <div class="checkbox-wrapper">
+                <input type="checkbox" id="pakaiADDB"> <label for="pakaiADDB">ADDB (Angsuran Dibayar Di Belakang)</label>
+            </div>
+        </div>
+        <button class="btn-minimalist" onclick="hitungSimulasi()">HITUNG SIMULASI</button>
+    </div>
+
+    <div id="halamanHasil">
+        <div id="hasil"></div>
+        <div id="detailBreakdown"></div>
+        
+        <button class="btn-minimalist btn-share" onclick="shareHasil()">BAGIKAN HASIL (WA/TEKS)</button>
+        <button class="btn-minimalist btn-unduh" onclick="unduhSimulasi()">UNDUH SIMULASI (PDF/PRINT)</button>
+        <button class="btn-minimalist btn-kembali-bawah" id="tombolHalamanInput">HALAMAN INPUT</button>
+    </div>
+
+<script type="text/javascript" id="dcoder_script">
+// --- DATABASE RATE ASURANSI ---
+const DATA_TARIF_ASURANSI = {
+    pc: {
+        allrisk: {
+            1: [{ max: 125000000, rate: 0.0382 }, { max: 200000000, rate: 0.0267 }, { max: 400000000, rate: 0.0218 }, { max: 800000000, rate: 0.0120 }, { max: Infinity, rate: 0.0105 }],
+            2: [{ max: 125000000, rate: 0.0326 }, { max: 200000000, rate: 0.0247 }, { max: 400000000, rate: 0.0208 }, { max: 800000000, rate: 0.0120 }, { max: Infinity, rate: 0.0105 }],
+            3: [{ max: 125000000, rate: 0.0253 }, { max: 200000000, rate: 0.0269 }, { max: 400000000, rate: 0.0179 }, { max: 800000000, rate: 0.0114 }, { max: Infinity, rate: 0.0105 }]
+        },
+        tlo: {
+            1: [{ max: 125000000, rate: 0.0047 }, { max: 200000000, rate: 0.0063 }, { max: 400000000, rate: 0.0041 }, { max: 800000000, rate: 0.0025 }, { max: Infinity, rate: 0.0020 }],
+            2: [{ max: 125000000, rate: 0.0065 }, { max: 200000000, rate: 0.0044 }, { max: 400000000, rate: 0.0038 }, { max: 800000000, rate: 0.0025 }, { max: Infinity, rate: 0.0020 }],
+            3: [{ max: 125000000, rate: 0.0051 }, { max: 200000000, rate: 0.0044 }, { max: 400000000, rate: 0.0029 }, { max: 800000000, rate: 0.0023 }, { max: Infinity, rate: 0.0020 }]
+        }
+    },
+    lcv: { allrisk: [0, 0.0242, 0.0239, 0.0223], tlo: [0, 0.0088, 0.0168, 0.0081] },
+    bus: { allrisk: [0, 0.0104, 0.0104, 0.0088], tlo: [0, 0.0023, 0.0023, 0.0018] }
+};
+
+// --- UTILITY ---
+function getInsuranceRate(category, type, otr, region) {
+    const reg = parseInt(region) || 2;
+    if (category === 'pc') {
+        const rates = DATA_TARIF_ASURANSI.pc[type][reg];
+        for (let i = 0; i < rates.length; i++) { if (otr <= rates[i].max) return rates[i].rate; }
+        return rates[rates.length - 1].rate;
+    } else { return DATA_TARIF_ASURANSI[category][type][reg]; }
+}
+
+function parseRupiah(str) {
+    let cleaned = str.toString().replace(/\./g, '').replace(/,/g, '.');
+    return parseFloat(cleaned) || 0;
+}
+
+function formatRupiahInput(el) {
+    let number_string = el.value.replace(/[^,\d]/g, '').toString(),
+        split = number_string.split(','),
+        sisa = split[0].length % 3,
+        rupiah = split[0].substr(0, sisa),
+        ribuan = split[0].substr(sisa).match(/\d{3}/gi);
+    if (ribuan) { let separator = sisa ? '.' : ''; rupiah += separator + ribuan.join('.'); }
+    el.value = split[1] !== undefined ? rupiah + ',' + split[1] : rupiah;
+}
+
+function roundUpToNearestThousand(value) { return Math.ceil(value / 100) * 100; }
+function roundTdpUp(value) { let remainder = value % 1000; let base = value - remainder; return (remainder <= 500) ? base + 500 : base + 1000; }
+
+// --- UI HANDLERS ---
+function toggleInputPerhitungan(metode) {
+    const inputContainer = document.getElementById("inputPerhitungan");
+    let currentDPInput = document.getElementById('dpInput') ? document.getElementById('dpInput').value : '20';
+    let currentTDPInput = document.getElementById('tdpInput') ? document.getElementById('tdpInput').value : '';
+    let currentAngsuranInput = document.getElementById('angsuranInput') ? document.getElementById('angsuranInput').value : '';
+    
+    if (metode === "persen") { inputContainer.innerHTML = `<label>DP (%)<input type="number" id="dpInput" value="${currentDPInput}" step="0.01"></label>`; }
+    else if (metode === "tdp") { inputContainer.innerHTML = `<label>TDP (Rp)<input type="text" id="tdpInput" value="${currentTDPInput}" oninput="formatRupiahInput(this)"></label>`; }
+    else if (metode === "angsuran") { inputContainer.innerHTML = `<label>Angsuran (Rp)<input type="text" id="angsuranInput" value="${currentAngsuranInput}" oninput="formatRupiahInput(this)"></label>`; }
+}
+
+function handlePaketChange(paketValue) {
+    const adminPH = document.getElementById("adminMasukPH");
+    const tenorSelect = document.getElementById("tenor");
+    const addbCheck = document.getElementById("pakaiADDB");
+    adminPH.disabled = (paketValue !== "Paket C");
+    if (paketValue !== "Paket C") adminPH.checked = false;
+    if (paketValue === "Smartcash") { tenorSelect.value = "12"; addbCheck.checked = false; addbCheck.disabled = true; } 
+    else { addbCheck.disabled = false; }
+}
+
+function handleTenorChange(tenorValue) {
+    const paket = document.getElementById('paket').value;
+    const addbCheck = document.getElementById("pakaiADDB");
+    if (paket === "Smartcash" && parseInt(tenorValue) === 12) { addbCheck.checked = false; addbCheck.disabled = true; }
+    else { addbCheck.disabled = false; }
+}
+
+// --- LOGIKA PERHITUNGAN CORE ---
+function getCalculationDetails(otr, dpMurni, bungaTahunan, tenor, provisiPersen, admin, tjhPerTahun, asuransiLainPerTahun, isADDB, asuPH, adminPH, provPH, totalPremiAsuransi, premiTahunPertama, isFullAsuPH) {
+    const pokokAwal = otr - dpMurni;
+    let biayaMasukPH = 0;
+    const tahun = tenor / 12;
+
+    if (isFullAsuPH) {
+        biayaMasukPH += totalPremiAsuransi + (tjhPerTahun * tahun) + (asuransiLainPerTahun * tahun);
+    } else if (asuPH) {
+        biayaMasukPH += (totalPremiAsuransi - premiTahunPertama) + (tjhPerTahun * (tahun - 1)) + (asuransiLainPerTahun * (tahun - 1));
+    }
+
+    if (adminPH) biayaMasukPH += admin;
+    const nominalProvisi = pokokAwal * provisiPersen;
+    if (provPH) biayaMasukPH += nominalProvisi;
+
+    const pokokHutang = pokokAwal + biayaMasukPH;
+    const bungaFlatTotal = pokokHutang * bungaTahunan * tahun;
+    const angsuran = (pokokHutang + bungaFlatTotal) / tenor;
+
+    const biayaAdminUpfront = adminPH ? 0 : admin;
+    const provisiUpfront = provPH ? 0 : nominalProvisi;
+    
+    let asuransiUpfront = 0;
+    if (isFullAsuPH) {
+        asuransiUpfront = 0;
+    } else if (asuPH) {
+        asuransiUpfront = premiTahunPertama + tjhPerTahun + asuransiLainPerTahun;
+    } else {
+        asuransiUpfront = totalPremiAsuransi + (tjhPerTahun * tahun) + (asuransiLainPerTahun * tahun);
+    }
+
+    const angsuranPertama = isADDB ? 0 : angsuran;
+    const tdp = dpMurni + biayaAdminUpfront + provisiUpfront + asuransiUpfront + angsuranPertama;
+
+    return { dpMurni, pokokAwal, biayaMasukPH, nominalProvisi, pokokHutang, bungaFlatTotal, angsuran, tdp, provisiUpfront, biayaAdminUpfront, asuransiUpfront, premiTahunPertama };
+}
+
+function hitungSimulasi() {
+    const getVal = (id) => document.getElementById(id).value;
+    const getFloat = (id) => parseFloat(getVal(id) || 0);
+    const getRupiah = (id) => parseRupiah(getVal(id) || '0');
+    const getBool = (id) => document.getElementById(id).checked;
+
+    const otr = getRupiah('otr');
+    const tenor = parseInt(getVal('tenor'));
+    const bungaTahunan = getFloat('bunga') / 100;
+    const provisiPersen = getFloat('provisi') / 100;
+    const admin = getRupiah('admin');
+    const tjhPerTahun = getRupiah('tjh');
+    const asuransiLainPerTahun = getRupiah('asuransiLain');
+    const paket = getVal('paket');
+    const region = getVal('wilayah');
+    const category = getVal('kategoriKendaraan');
+    const asuType = getVal('jenisAsuransi');
+
+    const asuPH = getBool('asuransiMasukPH');
+    const adminPH = getBool('adminMasukPH');
+    const provPH = getBool('provisiMasukPH');
+    const isADDB = getBool('pakaiADDB');
+
+    // Trigger otomatis jika Paket C dan PC, seluruh asuransi masuk ke dalam PH
+    const isFullAsuPH = (paket === 'Paket C' && category === 'pc');
+
+    if (isNaN(otr) || otr <= 0) { alert("Masukkan Harga OTR!"); return; }
+
+    // Hitung Asuransi & Detail Rincian
+    const depresiasi = [1, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.65];
+    let premiTahunPertama = 0, totalPremiAsuransi = 0;
+    let rincianAsuHtml = "";
+
+    for (let i = 0; i < (tenor/12); i++) {
+        let type = (asuType === 'kombinasi' && i > 0) ? 'tlo' : (asuType === 'kombinasi' ? 'allrisk' : asuType);
+        let rate = getInsuranceRate(category, type, otr, region);
+        let premi = otr * rate * (depresiasi[i] || 0.7);
+        if (i === 0) premiTahunPertama = premi;
+        totalPremiAsuransi += premi;
+        rincianAsuHtml += `<li>Tahun ${i+1} (${type.toUpperCase()}): Rp ${Math.round(premi).toLocaleString('id-ID')} (Rate: ${(rate*100).toFixed(2)}%)</li>`;
+    }
+
+    const calcParams = [bungaTahunan, tenor, provisiPersen, admin, tjhPerTahun, asuransiLainPerTahun, isADDB, asuPH, adminPH, provPH, totalPremiAsuransi, premiTahunPertama, isFullAsuPH];
+
+    let dpFinal = 0, metode = getVal('metode');
+    if (metode === 'persen') dpFinal = otr * (getFloat('dpInput') / 100);
+    else if (metode === 'angsuran' || metode === 'tdp') {
+        let low = 0, high = otr, target = parseRupiah(document.getElementById(metode + 'Input').value);
+        for (let i = 0; i < 100; i++) {
+            let mid = (low + high) / 2;
+            let res = getCalculationDetails(otr, mid, ...calcParams);
+            if (metode === 'angsuran') (res.angsuran > target ? low = mid : high = mid); else (res.tdp < target ? low = mid : high = mid);
+        }
+        dpFinal = high;
+    }
+
+    const hasil = getCalculationDetails(otr, dpFinal, ...calcParams);
+    const angsuranBulat = roundUpToNearestThousand(hasil.angsuran);
+    
+    // Label Asuransi Dinamis di Tabel Utama
+    let labelAsuransiTabel = "Premi Asuransi";
+    if (tjhPerTahun > 0 && asuransiLainPerTahun > 0) {
+        labelAsuransiTabel = "Premi Asu, TJH & Lain";
+    } else if (tjhPerTahun > 0) {
+        labelAsuransiTabel = "Premi Asu & TJH";
+    } else if (asuransiLainPerTahun > 0) {
+        labelAsuransiTabel = "Premi Asu & Lain";
+    }
+
+    // Label Value Asuransi disesuaikan
+    let asuLabel = "";
+    if (isFullAsuPH) {
+        asuLabel = `Rp 0 <span class="samar">(Masuk PH)</span>`;
+    } else {
+        const asuVal = asuPH ? 
+            (hasil.premiTahunPertama + tjhPerTahun + asuransiLainPerTahun) : 
+            (totalPremiAsuransi + (tjhPerTahun * (tenor/12)) + (asuransiLainPerTahun * (tenor/12)));
+        asuLabel = `Rp ${Math.round(asuVal).toLocaleString('id-ID')}`;
+    }
+
+    // Layout Khusus (Split) untuk DP Murni
+    const dpMurniLabelTabel = 
+        `<div class="split-cell">
+            <div class="split-left"><strong>${((hasil.dpMurni/otr)*100).toFixed(2)}%</strong></div>
+            <div class="split-right">Rp ${Math.round(hasil.dpMurni).toLocaleString('id-ID')}</div>
+         </div>`;
+
+    // Layout Khusus (Split) untuk Provisi
+    const provisiLabelTabel = provPH ? 
+        `<div class="split-cell">
+            <div class="split-left samar">${(provisiPersen * 100).toFixed(2)}%</div>
+            <div class="split-right samar"></div>
+         </div>` : 
+        `<div class="split-cell">
+            <div class="split-left"><strong>${(provisiPersen * 100).toFixed(2)}%</strong></div>
+            <div class="split-right">Rp ${Math.round(hasil.provisiUpfront || hasil.nominalProvisi).toLocaleString('id-ID')}</div>
+         </div>`;
+
+    const adminLabelTabel = adminPH ? `(Masuk PH)` : '';
+    const adminValueTabel = adminPH ? 0 : admin;
+    
+    const tenorDisplay = isADDB ? tenor : (tenor - 1);
+
+    document.getElementById("hasil").innerHTML = `
+        <div class="card-minimal" style="margin-top: 0;">
+            <h3>Hasil Simulasi</h3>
+            <table>
+                <tr><th>Paket</th><td>${paket}</td></tr>
+                <tr><th>Unit</th><td>${getVal('namaUnit') || '-'}</td></tr>
+                <tr><th>Harga OTR</th><td>Rp ${Math.round(otr).toLocaleString('id-ID')}</td></tr>
+                <tr><th>DP Murni</th><td style="padding: 0;">${dpMurniLabelTabel}</td></tr>
+                <tr><th>${labelAsuransiTabel}</th><td>${asuLabel}</td></tr>
+                <tr><th>Provisi</th><td style="padding: 0;">${provisiLabelTabel}</td></tr>
+                <tr><th>Admin</th><td>Rp ${Math.round(adminValueTabel).toLocaleString('id-ID')} <span class="samar">${adminLabelTabel}</span></td></tr>
+                <tr><th>Bunga Flat/Tahun</th><td>${(bungaTahunan * 100).toFixed(2)}%</td></tr>
+                <tr><th><strong>Angsuran/Bulan</strong></th><td><strong>Rp ${angsuranBulat.toLocaleString('id-ID')} x ${tenorDisplay} Bulan</strong></td></tr>
+                <tr><th><strong>TDP </strong></th><td><strong>Rp ${roundTdpUp(hasil.tdp).toLocaleString('id-ID')}</strong></td></tr>
+            </table>
+        </div>
+    `;
+
+    // --- PENGKONDISIAN RINCIAN POKOK HUTANG DIPERJELAS ---
+    let asuPHDetail = "";
+    const tahunTenor = tenor / 12;
+
+    if (isFullAsuPH) {
+        // Jika Paket C PC (Seluruhnya masuk PH)
+        asuPHDetail += `<li><span>Asuransi Kendaraan Masuk PH (Full ${tahunTenor} Thn)</span> <span>Rp ${Math.round(totalPremiAsuransi).toLocaleString('id-ID')}</span></li>`;
+        if (tjhPerTahun > 0) {
+            asuPHDetail += `<li><span>TJH Masuk PH (Full ${tahunTenor} Thn)</span> <span>Rp ${Math.round(tjhPerTahun * tahunTenor).toLocaleString('id-ID')}</span></li>`;
+        }
+        if (asuransiLainPerTahun > 0) {
+            asuPHDetail += `<li><span>Asuransi Lain Masuk PH (Full ${tahunTenor} Thn)</span> <span>Rp ${Math.round(asuransiLainPerTahun * tahunTenor).toLocaleString('id-ID')}</span></li>`;
+        }
+    } else if (asuPH && tahunTenor > 1) {
+        // Jika Asuransi masuk PH (hanya tahun ke-2 dst)
+        const asuSisa = totalPremiAsuransi - premiTahunPertama;
+        const tjhSisa = tjhPerTahun * (tahunTenor - 1);
+        const asuLainSisa = asuransiLainPerTahun * (tahunTenor - 1);
+        
+        if (asuSisa > 0) {
+            asuPHDetail += `<li><span>Asuransi Kendaraan Masuk PH (Thn 2 s/d ${tahunTenor})</span> <span>Rp ${Math.round(asuSisa).toLocaleString('id-ID')}</span></li>`;
+        }
+        if (tjhSisa > 0) {
+            asuPHDetail += `<li><span>TJH Masuk PH (Thn 2 s/d ${tahunTenor})</span> <span>Rp ${Math.round(tjhSisa).toLocaleString('id-ID')}</span></li>`;
+        }
+        if (asuLainSisa > 0) {
+            asuPHDetail += `<li><span>Asuransi Lain Masuk PH (Thn 2 s/d ${tahunTenor})</span> <span>Rp ${Math.round(asuLainSisa).toLocaleString('id-ID')}</span></li>`;
+        }
+    }
+
+    let labelAsuransiTdp = "Asuransi &amp; Lain-lain Thn 1 (Upfront)";
+    if (tjhPerTahun > 0) {
+        labelAsuransiTdp = `Asuransi &amp; Lain-lain Thn 1 (Upfront + TJH Rp ${tjhPerTahun.toLocaleString('id-ID')})`;
+    }
+
+    let tdpAsuDetail = "";
+    if (isFullAsuPH) {
+        tdpAsuDetail = `<li><span>${labelAsuransiTdp}</span> <span>Rp 0 (Masuk PH)</span></li>`;
+    } else {
+        tdpAsuDetail = `<li><span>${labelAsuransiTdp}</span> <span>Rp ${Math.round(hasil.asuransiUpfront).toLocaleString('id-ID')}</span></li>`;
+    }
+
+    // Breakdown Detail Render
+    document.getElementById("detailBreakdown").innerHTML = `
+        <div class="card-minimal">
+            <h3>1. Rincian Pokok Hutang (PH)</h3>
+            <ul class="rincian-list">
+                <li><span>Pokok Awal (OTR - DP Murni)</span> <span>Rp ${Math.round(hasil.pokokAwal).toLocaleString('id-ID')}</span></li>
+                ${provPH ? `<li><span>Provisi Masuk PH (${(provisiPersen*100).toFixed(2)}\%)</span> <span>Rp${Math.round(hasil.nominalProvisi).toLocaleString('id-ID')}</span></li>` : ''}
+                ${adminPH ? `<li><span>Admin Masuk PH</span> <span>Rp ${admin.toLocaleString('id-ID')}</span></li>` : ''}
+                ${asuPHDetail}
+            </ul>
+            <div class="formula">TOTAL PH = Pokok Awal + Komponen Kapitalisasi = Rp ${Math.round(hasil.pokokHutang).toLocaleString('id-ID')}</div>
+        </div>
+
+        <div class="card-minimal">
+            <h3>2. Rincian Bunga & Angsuran</h3>
+            <p><strong>Bunga Flat Total:</strong></p>
+            <div class="formula">PH (Rp ${Math.round(hasil.pokokHutang).toLocaleString('id-ID')}) x Bunga (${(bungaTahunan * 100).toFixed(2)}%) x Tenor (${tenor/12} Thn) = Rp ${Math.round(hasil.bungaFlatTotal).toLocaleString('id-ID')}</div>
+            <p><strong>Angsuran Murni:</strong></p>
+            <div class="formula">(PH + Total Bunga) / Tenor = Rp ${hasil.angsuran.toFixed(2)}</div>
+        </div>
+
+        <div class="card-minimal">
+            <h3>3. Rincian Asuransi Berjalan</h3>
+            <ul class="rincian-list">${rincianAsuHtml}</ul>
+            <div class="formula">Total Premi Asuransi saja (diluar TJH/Lain): Rp ${Math.round(totalPremiAsuransi).toLocaleString('id-ID')}</div>
+        </div>
+
+        <div class="card-minimal">
+            <h3>4. Rincian TDP (Pembayaran Pertama)</h3>
+            <ul class="rincian-list">
+                <li><span>DP Murni</span> <span>Rp ${Math.round(hasil.dpMurni).toLocaleString('id-ID')}</span></li>
+                ${tdpAsuDetail}
+                <li><span>Provisi ${provPH ? '(Masuk PH)' : '(Bayar di Depan)'}</span> <span>Rp ${provPH ? '0' : Math.round(hasil.nominalProvisi).toLocaleString('id-ID')}</span></li>
+                <li><span>Admin ${adminPH ? '(Masuk PH)' : '(Bayar di Depan)'}</span> <span>Rp ${adminPH ? '0' : admin.toLocaleString('id-ID')}</span></li>
+                <li><span>Angsuran ke-1 (${isADDB ? 'ADDB - Dibayar Di Belakang' : 'ADDM - Dibayar Di Muka'})</span> <span>Rp ${isADDB ? '0' : angsuranBulat.toLocaleString('id-ID')}</span></li>
+            </ul>
+            <div class="formula">TDP Final Sebelum Pembulatan Khusus: Rp ${Math.round(hasil.tdp).toLocaleString('id-ID')}</div>
+        </div>
+    `;
+    
+    document.getElementById("halamanInput").style.display = "none";
+    document.getElementById("halamanHasil").style.display = "block";
+}
+
+function shareHasil() {
+    const tabel = document.querySelector("#hasil table");
+    if (!tabel) {
+        alert("Data tidak ditemukan!");
+        return;
+    }
+    
+    let textToShare = "*HASIL SIMULASI KREDIT*\n-------------------------\n";
+    const rows = tabel.querySelectorAll("tr");
+    
+    rows.forEach(row => {
+        let label = row.querySelector("th").innerText.trim();
+        
+        // Mengecualikan baris Provisi untuk tidak di-share
+        if (label.toLowerCase() === "provisi") return;
+        
+        let value = "";
+        
+        const split = row.querySelector(".split-cell");
+        if (split) {
+            let left = split.querySelector(".split-left").innerText.replace(/\n/g, ' ').trim();
+            let right = split.querySelector(".split-right").innerText.replace(/\n/g, ' ').trim();
+            value = right ? `${left} ${right}` : `${left}`; 
+        } else {
+            value = row.querySelector("td").innerText.replace(/\n/g, ' ').replace(/\s+/g, ' ').trim();
+        }
+        
+        textToShare += `*${label}* : ${value}\n`;
+    });
+
+    if (navigator.share) {
+        navigator.share({
+            title: 'Hasil Simulasi Kredit',
+            text: textToShare
+        }).catch((error) => {
+            console.log('Gagal membagikan', error);
+        });
+    } else {
+        navigator.clipboard.writeText(textToShare).then(() => {
+            alert("Hasil simulasi utama berhasil disalin ke clipboard!\nAnda bisa mem-paste (tempel) di chat WhatsApp atau aplikasi lain.");
+        }).catch(() => {
+            alert("Gagal menyalin teks.");
+        });
+    }
+}
+
+function unduhSimulasi() {
+    window.print();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    toggleInputPerhitungan(document.getElementById('metode').value);
+    
+    const inputOtr = document.getElementById('otr');
+    if(inputOtr && inputOtr.value) { formatRupiahInput(inputOtr); }
+
+    document.getElementById('tombolHalamanInput').addEventListener('click', () => {
+        document.getElementById("halamanInput").style.display = "block";
+        document.getElementById("halamanHasil").style.display = "none";
+    });
+});
+</script>
+</body>
+</html>

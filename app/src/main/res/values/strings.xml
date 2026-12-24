@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Simulasi Kredit</string>
+    <string name="cd_back">Kembali</string>
+    <string name="cd_share">Bagikan hasil simulasi</string>
+    <string name="cd_copy">Salin teks simulasi</string>
+    <string name="cd_print_pdf">Unduh atau cetak PDF</string>
+    <string name="cd_reset">Reset formulir</string>
+    <string name="cd_expand">Tampilkan atau sembunyikan rincian</string>
+    <string name="cd_insurance_icon">Ikon asuransi kendaraan</string>
+    <string name="cd_preview_share">Pratinjau pesan bagikan</string>
+</resources>

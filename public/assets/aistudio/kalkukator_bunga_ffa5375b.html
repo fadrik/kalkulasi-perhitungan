@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kalkulator Bunga Minimalis Light Mode</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap" rel="stylesheet">
+  <style>
+    /* Material 3 Color Palette (Light Theme) */
+    :root {
+      /* Light Theme Colors */
+      --md-sys-color-primary: #0061A4; /* Primary (Darker Blue) */
+      --md-sys-color-on-primary: #FFFFFF;
+      --md-sys-color-primary-container: #D1E4FF; /* Light background for result */
+      --md-sys-color-on-primary-container: #001D36; 
+      --md-sys-color-on-surface: #1A1C1E; /* Text color (Nearly Black) */
+      --md-sys-color-surface: #FFFFFF; /* Component background (White) */
+      --md-sys-color-background: #F8F9FA; /* Main background (Off-white) */
+      --md-sys-color-outline: #73777F;
+      --md-sys-color-error: #BA1A1A;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Roboto', sans-serif;
+    }
+
+    body {
+      background-color: var(--md-sys-color-background); /* Background Putih */
+      color: var(--md-sys-color-on-surface);
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+      line-height: 1.4;
+    }
+
+    .calculator-container {
+      background-color: var(--md-sys-color-surface); /* Card Putih */
+      border-radius: 20px;
+      padding: 24px;
+      max-width: 600px;
+      width: 100%;
+      box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.1); /* Bayangan lebih jelas pada background terang */
+      border: 1px solid #ddd; /* Tambahkan border halus */
+    }
+
+    h1 {
+      text-align: center;
+      color: var(--md-sys-color-primary);
+      font-size: 24px;
+      font-weight: 700;
+      margin-top: 0;
+      margin-bottom: 20px;
+    }
+
+    .input-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-bottom: 8px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 12px;
+      color: var(--md-sys-color-outline);
+      font-weight: 500;
+      text-transform: uppercase;
+    }
+
+    /* Input Fields (Filled Style for Light Theme) */
+    .material-input, .material-select {
+      width: 100%;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      border: 1px solid var(--md-sys-color-outline); /* Border default */
+      border-radius: 12px;
+      background-color: #F0F2F5; /* Background input abu-abu muda */
+      color: var(--md-sys-color-on-surface);
+      font-size: 15px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+    }
+
+    .material-input::placeholder {
+        color: var(--md-sys-color-outline);
+    }
+
+    .material-input:focus, .material-select:focus {
+      border-color: var(--md-sys-color-primary);
+      background-color: var(--md-sys-color-surface); /* Background putih saat fokus */
+      box-shadow: 0 0 0 1.5px var(--md-sys-color-primary);
+      outline: none;
+    }
+
+    /* Primary Button */
+    #hitungBtn {
+      width: 100%;
+      padding: 14px 24px;
+      margin-top: 16px;
+      font-size: 16px;
+      border-radius: 16px;
+      background-color: var(--md-sys-color-primary);
+      color: var(--md-sys-color-on-primary); /* Teks tombol Putih */
+      font-weight: 500;
+      border: none;
+      letter-spacing: 0.1px;
+      cursor: pointer;
+      box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.3);
+      transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.1s ease;
+    }
+
+    #hitungBtn:hover {
+      background-color: #1D73B4; /* Warna sedikit lebih gelap saat hover */
+      box-shadow: 0px 2px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    #hitungBtn:active {
+      transform: scale(0.99);
+      box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Result Section */
+    #hasil {
+      margin-top: 20px;
+      padding: 14px;
+      border-radius: 12px;
+      background-color: var(--md-sys-color-primary-container); /* Background hasil biru muda */
+      color: var(--md-sys-color-on-primary-container); /* Teks hasil biru gelap */
+      font-size: 15px;
+      border: 1px solid var(--md-sys-color-primary);
+      font-weight: 500;
+    }
+
+    #hasil strong {
+      color: var(--md-sys-color-primary); /* Angka hasil biru primary */
+      font-size: 18px;
+      font-weight: 700;
+      display: block;
+      margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="calculator-container">
+    <h1>Konversi Bunga Kredit</h1>
+
+    <div class="input-grid">
+        <div>
+            <label for="tipeInput">Jenis Perhitungan</label>
+            <select id="tipeInput" class="material-select">
+                <option value="flatToEff">Flat ➝ Efektif</option>
+                <option value="effToFlat">Efektif ➝ Flat</option>
+            </select>
+        </div>
+        <div>
+            <label for="tipeAngsuran">Tipe Angsuran</label>
+            <select id="tipeAngsuran" class="material-select">
+                <option value="m">ADDM (Di Muka)</option>
+                <option value="b">ADDB (Di Belakang)</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="input-grid">
+        <div>
+            <label for="rateInput">Bunga(%)</label>
+            <input type="number" id="rateInput" class="material-input" placeholder="Misal: 10.5" step="0.01">
+        </div>
+        <div>
+            <label for="tenor">Tenor (Bulan)</label>
+            <input type="number" id="tenor" class="material-input" placeholder="Contoh: 12">
+        </div>
+    </div>
+
+    <button id="hitungBtn">Hitung Konversi</button>
+
+    <div id="hasil"></div>
+  </div>
+
+  <audio id="clickSound" src="https://assets.mixkit.co/sfx/download/mixkit-select-click-1109.wav" preload="auto"></audio>
+
+  <script>
+    // FUNGSI PERHITUNGAN (TETAP SAMA)
+    function hitungEffectiveRate(flatRateAnnual, tenor, tipe) {
+      const flatRateMonthly = flatRateAnnual / 100 / 12;
+      const totalFlatInterest = flatRateMonthly * tenor;
+      const principal = 1;
+      const installment = (principal + totalFlatInterest) / tenor;
+      const pmt = -installment;
+      const pv = principal;
+      const fv = 0;
+      const nper = tenor;
+      const when = tipe === "m" ? 1 : 0;
+      let rate = 0.01;
+      for (let i = 0; i < 100; i++) {
+        const pow = Math.pow(1 + rate, nper);
+        const num = pv * pow + pmt * (1 + rate * when) * (pow - 1) / rate + fv;
+        
+        // Perhitungan turunan (denominator)
+        const denPart1 = nper * pv * Math.pow(1 + rate, nper - 1);
+        const term2_num = nper * Math.pow(1 + rate, nper - 1) * rate - (pow - 1);
+        const term2_den = rate * rate;
+        const denPart2 = pmt * (
+            (when * (pow - 1) / rate) + 
+            (1 + rate * when) * term2_num / term2_den
+        );
+        const den = denPart1 + denPart2;
+        
+        if (Math.abs(den) < 1e-15) break; 
+
+        const newRate = rate - num / den;
+        if (Math.abs(newRate - rate) < 1e-10) break;
+        rate = newRate;
+      }
+      return rate * 12 * 100;
+    }
+
+    function hitungFlatRate(effRateAnnual, tenor, tipe) {
+      const effRateMonthly = effRateAnnual / 100 / 12;
+      const principal = 1;
+      const when = tipe === 'm' ? 1 : 0;
+      let pmt;
+      
+      if (effRateMonthly === 0) {
+          pmt = principal / tenor;
+      } else {
+          pmt = principal * effRateMonthly / ((1 - Math.pow(1 + effRateMonthly, -tenor)) * (1 + effRateMonthly * when));
+      }
+      
+      const totalBunga = pmt * tenor - principal;
+      return (totalBunga / tenor) / principal * 12 * 100;
+    }
+
+    document.getElementById('hitungBtn').addEventListener('click', () => {
+      const sound = document.getElementById("clickSound");
+      if (sound) {
+        sound.currentTime = 0;
+        // sound.play(); 
+      }
+
+      const mode = document.getElementById('tipeInput').value;
+      const rateInput = parseFloat(document.getElementById('rateInput').value);
+      const tenor = parseInt(document.getElementById('tenor').value);
+      const tipe = document.getElementById('tipeAngsuran').value;
+      const hasilDiv = document.getElementById('hasil');
+
+      if (isNaN(rateInput) || isNaN(tenor) || tenor <= 0) {
+        hasilDiv.innerHTML = `<span style="color: var(--md-sys-color-error);"><strong>! Error:</strong> Mohon masukkan nilai bunga dan tenor yang valid.</span>`;
+        return;
+      }
+
+      let result;
+      if (mode === 'flatToEff') {
+        result = hitungEffectiveRate(rateInput, tenor, tipe);
+        hasilDiv.innerHTML = `Effective Rate Tahunan: <strong>${result.toFixed(4)}%</strong>`;
+      } else {
+        result = hitungFlatRate(rateInput, tenor, tipe);
+        hasilDiv.innerHTML = `Flat Rate Tahunan: <strong>${result.toFixed(4)}%</strong>`;
+      }
+    });
+  </script>
+
+</body></html>
