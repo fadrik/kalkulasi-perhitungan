@@ -6,6 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -60,6 +62,7 @@ import com.example.ui.screens.InsuranceProjectionScreen
 import com.example.ui.screens.InterestConverterScreen
 import com.example.ui.screens.PdfViewerScreen
 import com.example.ui.screens.ResultScreen
+import com.example.ui.screens.SplashScreen
 import com.example.ui.theme.MyApplicationTheme
 
 private enum class AppTab(
@@ -92,6 +95,7 @@ private fun SimulasiKreditApp() {
     var themeMode by remember { mutableStateOf(prefs.loadThemeMode()) }
     var accentColor by remember { mutableStateOf(prefs.loadAccentColor()) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showSplash by rememberSaveable { mutableStateOf(true) }
     var selectedPdfUri by remember { mutableStateOf<Uri?>(null) }
 
     val creditVm: CreditSimulationViewModel = viewModel(factory = CreditSimulationViewModel.Factory(prefs))
@@ -250,6 +254,14 @@ private fun SimulasiKreditApp() {
                 },
                 onDismiss = { showSettings = false }
             )
+        }
+
+        AnimatedVisibility(
+            visible = showSplash,
+            enter = fadeIn(animationSpec = tween(150)),
+            exit = fadeOut(animationSpec = tween(420))
+        ) {
+            SplashScreen(onFinished = { showSplash = false })
         }
     }
 }
