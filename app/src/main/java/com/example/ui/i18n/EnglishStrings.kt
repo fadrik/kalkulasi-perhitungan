@@ -297,6 +297,18 @@ object EnglishStrings : AppStrings {
     override val pdfNextPageDesc = "Next page"
     override val pdfResetZoomDesc = "Reset zoom"
     override val pdfPrintOrSaveDesc = "Print or save PDF"
+    override val pdfHistorySectionTitle = "PDF History"
+    override val pdfHistoryCountBadge: (Int, Int) -> String = { cur, max -> "$cur/$max" }
+    override val pdfHistoryClearAllBtn = "Clear All"
+    override val pdfHistoryClearAllTitle = "Clear All History?"
+    override val pdfHistoryClearAllMsg = "All saved PDF history entries (up to 15) will be removed from the app."
+    override val pdfHistoryDeleteTitle = "Remove from History?"
+    override val pdfHistoryDeleteMsg: (String) -> String = { "\"$it.pdf\" will be removed from PDF history." }
+    override val pdfHistoryRenameTitle = "Rename PDF File"
+    override val pdfHistoryRenamedMsg = "PDF file name updated"
+    override val pdfHistoryRemovedMsg = "Removed from PDF history"
+    override val pdfHistoryMoreOptionsDesc = "More PDF options"
+    override val pdfHistoryHistoryDesc = "View PDF history"
 
     // Scanner
     override val scannerTitle = "Scanner"

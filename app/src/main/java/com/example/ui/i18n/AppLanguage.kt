@@ -342,6 +342,18 @@ interface AppStrings {
     val pdfNextPageDesc: String
     val pdfResetZoomDesc: String
     val pdfPrintOrSaveDesc: String
+    val pdfHistorySectionTitle: String
+    val pdfHistoryCountBadge: (Int, Int) -> String
+    val pdfHistoryClearAllBtn: String
+    val pdfHistoryClearAllTitle: String
+    val pdfHistoryClearAllMsg: String
+    val pdfHistoryDeleteTitle: String
+    val pdfHistoryDeleteMsg: (String) -> String
+    val pdfHistoryRenameTitle: String
+    val pdfHistoryRenamedMsg: String
+    val pdfHistoryRemovedMsg: String
+    val pdfHistoryMoreOptionsDesc: String
+    val pdfHistoryHistoryDesc: String
 
     // Scanner Screen
     val scannerTitle: String

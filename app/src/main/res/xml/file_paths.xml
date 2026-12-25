@@ -9,4 +9,7 @@
     <files-path
         name="scanner_saved"
         path="scanner/saved/" />
+    <files-path
+        name="pdf_history"
+        path="pdf_history/" />
 </paths>

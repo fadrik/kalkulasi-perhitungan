@@ -297,6 +297,18 @@ object IndonesianStrings : AppStrings {
     override val pdfNextPageDesc = "Halaman berikutnya"
     override val pdfResetZoomDesc = "Reset zoom"
     override val pdfPrintOrSaveDesc = "Cetak atau simpan PDF"
+    override val pdfHistorySectionTitle = "Riwayat PDF"
+    override val pdfHistoryCountBadge: (Int, Int) -> String = { cur, max -> "$cur/$max" }
+    override val pdfHistoryClearAllBtn = "Hapus Semua"
+    override val pdfHistoryClearAllTitle = "Hapus Semua Riwayat?"
+    override val pdfHistoryClearAllMsg = "Semua daftar riwayat file PDF (maks. 15) akan dihapus dari aplikasi."
+    override val pdfHistoryDeleteTitle = "Hapus dari Riwayat?"
+    override val pdfHistoryDeleteMsg: (String) -> String = { "\"$it.pdf\" akan dihapus dari daftar riwayat PDF." }
+    override val pdfHistoryRenameTitle = "Ganti Nama File PDF"
+    override val pdfHistoryRenamedMsg = "Nama file PDF diperbarui"
+    override val pdfHistoryRemovedMsg = "Dihapus dari riwayat PDF"
+    override val pdfHistoryMoreOptionsDesc = "Opsi PDF lainnya"
+    override val pdfHistoryHistoryDesc = "Lihat riwayat PDF"
 
     // Scanner
     override val scannerTitle = "Scanner"
