@@ -57,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.model.InsuranceRider
 import com.example.model.JenisAsuransi
 import com.example.model.KategoriKendaraan
 import com.example.model.MetodePerhitungan
@@ -67,6 +68,7 @@ import com.example.ui.CreditSimulationUiState
 import com.example.ui.components.AppDropdownField
 import com.example.ui.components.DecimalTextField
 import com.example.ui.components.OptionCheckboxRow
+import com.example.ui.components.RiderMultiSelectField
 import com.example.ui.components.RupiahTextField
 import com.example.ui.components.SectionCard
 import com.example.ui.i18n.appStrings
@@ -88,6 +90,8 @@ fun InputScreen(
     onProvisiChange: (String) -> Unit,
     onAdminChange: (String) -> Unit,
     onTjhChange: (TjhOption) -> Unit,
+    onToggleRider: (InsuranceRider) -> Unit,
+    onClearRiders: () -> Unit,
     onAsuransiLainChange: (String) -> Unit,
     onMetodeChange: (MetodePerhitungan) -> Unit,
     onDpPersenChange: (String) -> Unit,
@@ -267,6 +271,8 @@ fun InputScreen(
                                 onProvisiChange = onProvisiChange,
                                 onAdminChange = onAdminChange,
                                 onTjhChange = onTjhChange,
+                                onToggleRider = onToggleRider,
+                                onClearRiders = onClearRiders,
                                 onAsuransiLainChange = onAsuransiLainChange,
                                 onMetodeChange = onMetodeChange,
                                 onDpPersenChange = onDpPersenChange,
@@ -295,6 +301,8 @@ fun InputScreen(
                         onProvisiChange = onProvisiChange,
                         onAdminChange = onAdminChange,
                         onTjhChange = onTjhChange,
+                        onToggleRider = onToggleRider,
+                        onClearRiders = onClearRiders,
                         onAsuransiLainChange = onAsuransiLainChange,
                         onMetodeChange = onMetodeChange,
                         onDpPersenChange = onDpPersenChange,
@@ -482,6 +490,8 @@ private fun FinancingTermsSection(
     onProvisiChange: (String) -> Unit,
     onAdminChange: (String) -> Unit,
     onTjhChange: (TjhOption) -> Unit,
+    onToggleRider: (InsuranceRider) -> Unit,
+    onClearRiders: () -> Unit,
     onAsuransiLainChange: (String) -> Unit,
     onMetodeChange: (MetodePerhitungan) -> Unit,
     onDpPersenChange: (String) -> Unit,
@@ -532,10 +542,19 @@ private fun FinancingTermsSection(
             testTag = "dropdown_tjh"
         )
 
+        RiderMultiSelectField(
+            selectedRiders = input.selectedRiders,
+            wilayah = input.wilayah,
+            onToggleRider = onToggleRider,
+            onClearRiders = onClearRiders,
+            testTag = "dropdown_riders"
+        )
+
         RupiahTextField(
-            label = s.otherInsuranceLabel,
+            label = s.insuranceManualOtherLabel,
             value = input.asuransiLainText,
             onValueChange = onAsuransiLainChange,
+            placeholder = s.insuranceOtherPlaceholder,
             testTag = "input_asuransi_lain"
         )
 

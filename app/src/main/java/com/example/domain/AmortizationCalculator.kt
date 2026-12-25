@@ -4,12 +4,14 @@ import com.example.model.CreditSimulationResult
 import kotlin.math.roundToLong
 
 data class AmortizationRow(
+    val key: String,
     val month: Int,
     val principal: Long,
     val interest: Long,
     val installment: Long,
     val remainingPrincipal: Long,
-    val includedInTdp: Boolean
+    val includedInTdp: Boolean = false,
+    val isPaidOffEmpty: Boolean = false
 )
 
 data class AmortizationSchedule(
@@ -18,12 +20,13 @@ data class AmortizationSchedule(
     val totalInterest: Long,
     val totalPayment: Long,
     val tenorMonths: Int,
+    val activeMonthlyPayments: Int,
     val isAddb: Boolean,
     val monthlyRoundedInstallment: Long
 ) {
     val hasRoundingDifference: Boolean
         get() {
-            val first = rows.firstOrNull()?.installment ?: return false
+            val first = rows.firstOrNull { !it.isPaidOffEmpty }?.installment ?: return false
             return first != monthlyRoundedInstallment
         }
 }
@@ -31,9 +34,13 @@ data class AmortizationSchedule(
 object AmortizationCalculator {
 
     /**
-     * Generates a flat-rate amortization schedule from [result].
-     * Any integer rounding remainder is absorbed in the final installment so the
-     * ending balance is strictly Rp 0 and column totals match PH and total flat interest.
+     * Generates a flat-rate amortization schedule synced with [result.angsuranBulat]:
+     * - Regular active installments display [result.angsuranBulat] whenever mathematically safe
+     *   (never creating negative interest or negative balance).
+     * - Any rounding remainder is absorbed by the last active installment so column totals match
+     *   PH and total flat interest exactly, and the final balance is strictly Rp 0.
+     * - For ADDM: the 1st installment is shown as a leading TDP row, months 1..(tenor - 1) carry
+     *   the remaining payments (balance hits 0 on month tenor - 1), and month [tenor] is empty.
      */
     fun buildFlatSchedule(result: CreditSimulationResult): AmortizationSchedule {
         val tenor = result.tenorBulan.coerceAtLeast(1)
@@ -43,26 +50,110 @@ object AmortizationCalculator {
 
         val basePrincipal = totalPrincipal / tenor
         val baseInterest = totalInterest / tenor
+        val exactInstallment = basePrincipal + baseInterest
+        val targetInstallment = result.angsuranBulat
 
-        var remaining = totalPrincipal
-        var interestAcc = 0L
+        // Use rounded installment for regular rows when it doesn't exceed remaining totals badly
+        // or produce negative interest on 0% loans.
+        val canAlignWithRounded = totalInterest > 0L &&
+            targetInstallment >= exactInstallment &&
+            targetInstallment - exactInstallment <= 1000L
 
-        val rows = ArrayList<AmortizationRow>(tenor)
-        for (month in 1..tenor) {
-            val isLast = month == tenor
-            val principal = if (isLast) remaining else basePrincipal
-            val interest = if (isLast) (totalInterest - interestAcc).coerceAtLeast(0L) else baseInterest
-            remaining = (remaining - principal).coerceAtLeast(0L)
-            interestAcc += interest
+        fun regularSplit(remPrincipal: Long, remInterest: Long): Pair<Long, Long> {
+            if (!canAlignWithRounded) {
+                val p = basePrincipal.coerceIn(0L, remPrincipal)
+                val i = baseInterest.coerceIn(0L, remInterest)
+                return p to i
+            }
+            val p = basePrincipal.coerceIn(0L, remPrincipal)
+            val desiredInterest = (targetInstallment - p).coerceAtLeast(0L)
+            val i = desiredInterest.coerceIn(0L, remInterest)
+            return p to i
+        }
+
+        var remainingPrincipal = totalPrincipal
+        var remainingInterest = totalInterest
+
+        val rows = ArrayList<AmortizationRow>(tenor + if (isAddb) 0 else 1)
+
+        if (isAddb) {
+            for (month in 1..tenor) {
+                val isLast = month == tenor
+                val (principal, interest) = if (isLast) {
+                    remainingPrincipal to remainingInterest
+                } else {
+                    regularSplit(remainingPrincipal, remainingInterest)
+                }
+                remainingPrincipal = (remainingPrincipal - principal).coerceAtLeast(0L)
+                remainingInterest = (remainingInterest - interest).coerceAtLeast(0L)
+
+                rows.add(
+                    AmortizationRow(
+                        key = "m_$month",
+                        month = month,
+                        principal = principal,
+                        interest = interest,
+                        installment = principal + interest,
+                        remainingPrincipal = remainingPrincipal
+                    )
+                )
+            }
+        } else {
+            // Upfront 1st installment included in TDP
+            val (firstPrincipal, firstInterest) = if (tenor == 1) {
+                remainingPrincipal to remainingInterest
+            } else {
+                regularSplit(remainingPrincipal, remainingInterest)
+            }
+            remainingPrincipal = (remainingPrincipal - firstPrincipal).coerceAtLeast(0L)
+            remainingInterest = (remainingInterest - firstInterest).coerceAtLeast(0L)
 
             rows.add(
                 AmortizationRow(
-                    month = month,
-                    principal = principal,
-                    interest = interest,
-                    installment = principal + interest,
-                    remainingPrincipal = remaining,
-                    includedInTdp = !isAddb && month == 1
+                    key = "tdp_0",
+                    month = 0,
+                    principal = firstPrincipal,
+                    interest = firstInterest,
+                    installment = firstPrincipal + firstInterest,
+                    remainingPrincipal = remainingPrincipal,
+                    includedInTdp = true
+                )
+            )
+
+            // Remaining (tenor - 1) monthly installments
+            val lastActiveMonth = tenor - 1
+            for (month in 1..lastActiveMonth) {
+                val isLast = month == lastActiveMonth
+                val (principal, interest) = if (isLast) {
+                    remainingPrincipal to remainingInterest
+                } else {
+                    regularSplit(remainingPrincipal, remainingInterest)
+                }
+                remainingPrincipal = (remainingPrincipal - principal).coerceAtLeast(0L)
+                remainingInterest = (remainingInterest - interest).coerceAtLeast(0L)
+
+                rows.add(
+                    AmortizationRow(
+                        key = "m_$month",
+                        month = month,
+                        principal = principal,
+                        interest = interest,
+                        installment = principal + interest,
+                        remainingPrincipal = remainingPrincipal
+                    )
+                )
+            }
+
+            // Final month (e.g., month 60 for 5-year ADDM) is empty / already paid off
+            rows.add(
+                AmortizationRow(
+                    key = "m_$tenor",
+                    month = tenor,
+                    principal = 0L,
+                    interest = 0L,
+                    installment = 0L,
+                    remainingPrincipal = 0L,
+                    isPaidOffEmpty = true
                 )
             )
         }
@@ -73,6 +164,7 @@ object AmortizationCalculator {
             totalInterest = totalInterest,
             totalPayment = totalPrincipal + totalInterest,
             tenorMonths = tenor,
+            activeMonthlyPayments = if (isAddb) tenor else (tenor - 1).coerceAtLeast(0),
             isAddb = isAddb,
             monthlyRoundedInstallment = result.angsuranBulat
         )
@@ -106,13 +198,23 @@ object AmortizationCalculator {
             appendLine("Bln | Angsuran | Pokok | Bunga | Sisa Pokok")
         }
         for (row in schedule.rows) {
-            val tag = if (row.includedInTdp) " (TDP)" else ""
-            appendLine(
-                "${row.month}$tag | ${CreditCalculator.formatRupiah(row.installment)} | " +
-                    "${CreditCalculator.formatRupiah(row.principal)} | " +
-                    "${CreditCalculator.formatRupiah(row.interest)} | " +
-                    CreditCalculator.formatRupiah(row.remainingPrincipal)
-            )
+            when {
+                row.includedInTdp -> appendLine(
+                    "TDP | ${CreditCalculator.formatRupiah(row.installment)} | " +
+                        "${CreditCalculator.formatRupiah(row.principal)} | " +
+                        "${CreditCalculator.formatRupiah(row.interest)} | " +
+                        CreditCalculator.formatRupiah(row.remainingPrincipal)
+                )
+                row.isPaidOffEmpty -> appendLine(
+                    "${row.month} | - | - | - | ${CreditCalculator.formatRupiah(0L)} (${if (isEnglish) "PAID" else "LUNAS"})"
+                )
+                else -> appendLine(
+                    "${row.month} | ${CreditCalculator.formatRupiah(row.installment)} | " +
+                        "${CreditCalculator.formatRupiah(row.principal)} | " +
+                        "${CreditCalculator.formatRupiah(row.interest)} | " +
+                        CreditCalculator.formatRupiah(row.remainingPrincipal)
+                )
+            }
         }
     }
 }

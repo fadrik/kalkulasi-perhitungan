@@ -58,12 +58,15 @@ import com.example.R
 import com.example.domain.CreditCalculator
 import com.example.domain.InsuranceProjectionCalculator
 import com.example.domain.InsuranceYearProjection
+import com.example.model.InsuranceRider
 import com.example.model.JenisAsuransi
 import com.example.model.KategoriKendaraan
+import com.example.model.TjhOption
 import com.example.model.Wilayah
 import com.example.ui.InsuranceProjectionUiState
 import com.example.ui.components.AppDropdownField
 import com.example.ui.components.InsuranceTypeBadge
+import com.example.ui.components.RiderMultiSelectField
 import com.example.ui.components.RupiahTextField
 import com.example.ui.components.SectionCard
 import com.example.ui.i18n.appStrings
@@ -79,7 +82,10 @@ fun InsuranceProjectionScreen(
     onKategoriChange: (KategoriKendaraan) -> Unit,
     onWilayahChange: (Wilayah) -> Unit,
     onOtrChange: (String) -> Unit,
-    onTjhChange: (String) -> Unit,
+    onTjhOptionChange: (TjhOption) -> Unit,
+    onToggleRider: (InsuranceRider) -> Unit,
+    onClearRiders: () -> Unit,
+    onAsuransiLainChange: (String) -> Unit,
     onTenorChange: (Int) -> Unit,
     onCalculate: () -> Unit,
     onReset: () -> Unit,
@@ -212,12 +218,29 @@ fun InsuranceProjectionScreen(
                         testTag = "ins_input_otr"
                     )
 
+                    AppDropdownField(
+                        label = s.tjhLabel,
+                        selectedValue = input.tjhOption,
+                        options = TjhOption.entries,
+                        optionLabel = { s.tjhLabel(it) },
+                        onOptionSelected = onTjhOptionChange,
+                        testTag = "ins_dropdown_tjh"
+                    )
+
+                    RiderMultiSelectField(
+                        selectedRiders = input.selectedRiders,
+                        wilayah = input.wilayah,
+                        onToggleRider = onToggleRider,
+                        onClearRiders = onClearRiders,
+                        testTag = "ins_dropdown_riders"
+                    )
+
                     RupiahTextField(
-                        label = s.insuranceTjhLabel,
-                        value = input.tjhText,
-                        onValueChange = onTjhChange,
-                        placeholder = s.insuranceTjhPlaceholder,
-                        testTag = "ins_input_tjh"
+                        label = s.insuranceManualOtherLabel,
+                        value = input.asuransiLainText,
+                        onValueChange = onAsuransiLainChange,
+                        placeholder = s.insuranceOtherPlaceholder,
+                        testTag = "ins_input_asuransi_lain"
                     )
 
                     AppDropdownField(
@@ -288,7 +311,12 @@ fun InsuranceProjectionScreen(
 
                             // Yearly cards
                             result.years.forEach { yearItem ->
-                                YearProjectionCard(item = yearItem, hasTjh = result.tjhNominal > 0.0)
+                                YearProjectionCard(
+                                    item = yearItem,
+                                    hasTjh = result.tjhNominal > 0.0,
+                                    ridersCount = result.selectedRiders.size,
+                                    hasOtherManual = result.asuransiLainNominal > 0.0
+                                )
                             }
                         }
                     }
@@ -342,9 +370,17 @@ private fun TotalProjectionCard(
 @Composable
 private fun YearProjectionCard(
     item: InsuranceYearProjection,
-    hasTjh: Boolean
+    hasTjh: Boolean,
+    ridersCount: Int,
+    hasOtherManual: Boolean
 ) {
     val s = appStrings()
+    val tags = buildList {
+        if (hasTjh) add("TJH")
+        if (ridersCount > 0) add("+$ridersCount")
+        if (hasOtherManual) add(s.insuranceExtOtherShort)
+    }
+    val extLabel = if (tags.isNotEmpty()) "(${tags.joinToString(", ")}) " else ""
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -402,8 +438,7 @@ private fun YearProjectionCard(
                 ) {
                     InsuranceTypeBadge(jenis = JenisAsuransi.ALL_RISK, label = "ALL RISK")
                     Text(
-                        text = if (hasTjh) "(+TJH) ${CreditCalculator.formatPercent(item.rateAllRisk * 100)}"
-                        else CreditCalculator.formatPercent(item.rateAllRisk * 100),
+                        text = "$extLabel${CreditCalculator.formatPercent(item.totalRateAllRisk * 100)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -432,8 +467,7 @@ private fun YearProjectionCard(
                 ) {
                     InsuranceTypeBadge(jenis = JenisAsuransi.TLO, label = "TLO")
                     Text(
-                        text = if (hasTjh) "(+TJH) ${CreditCalculator.formatPercent(item.rateTlo * 100)}"
-                        else CreditCalculator.formatPercent(item.rateTlo * 100),
+                        text = "$extLabel${CreditCalculator.formatPercent(item.totalRateTlo * 100)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

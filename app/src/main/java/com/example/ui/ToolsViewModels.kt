@@ -11,7 +11,10 @@ import com.example.domain.InsuranceProjectionResult
 import com.example.domain.InterestConversionInput
 import com.example.domain.InterestConversionResult
 import com.example.domain.InterestConverter
+import com.example.model.InsuranceRider
 import com.example.model.KategoriKendaraan
+import com.example.model.MAX_INSURANCE_RIDERS
+import com.example.model.TjhOption
 import com.example.model.Wilayah
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -57,9 +60,31 @@ class InsuranceProjectionViewModel(
         updateAndPersist { it.copy(input = it.input.copy(otrText = digitsOnly), otrError = null) }
     }
 
-    fun onTjhChange(raw: String) {
+    fun onTjhOptionChange(option: TjhOption) {
+        updateAndPersist { it.copy(input = it.input.copy(tjhOption = option)) }
+    }
+
+    fun onToggleRider(rider: InsuranceRider) {
+        updateAndPersist { state ->
+            val current = state.input.selectedRiders
+            val next = if (rider in current) {
+                current - rider
+            } else if (current.size < MAX_INSURANCE_RIDERS) {
+                current + rider
+            } else {
+                current
+            }
+            state.copy(input = state.input.copy(selectedRiders = next))
+        }
+    }
+
+    fun onClearRiders() {
+        updateAndPersist { it.copy(input = it.input.copy(selectedRiders = emptySet())) }
+    }
+
+    fun onAsuransiLainChange(raw: String) {
         val digitsOnly = raw.filter { it.isDigit() }
-        updateAndPersist { it.copy(input = it.input.copy(tjhText = digitsOnly)) }
+        updateAndPersist { it.copy(input = it.input.copy(asuransiLainText = digitsOnly)) }
     }
 
     fun onTenorChange(tahun: Int) {

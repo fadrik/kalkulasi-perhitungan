@@ -292,10 +292,11 @@ object SimulationPdfExporter {
         y += 10f
         canvas.drawLine(margin, y, pageWidth - margin, y, linePaint)
         result.rincianAsuransi.forEachIndexed { idx, item ->
-            val label = "Tahun ${item.tahunKe} (${item.tipeLabel})  •  Rate ${CreditCalculator.formatPercent(item.rate * 100)}"
+            val riderSuffix = if (item.riderPremi > 0.0) " + Perluasan" else ""
+            val label = "Tahun ${item.tahunKe} (${item.tipeLabel}$riderSuffix)  •  Rate ${CreditCalculator.formatPercent(item.totalRate * 100)}"
             drawRow(label, CreditCalculator.formatRupiah(item.premi), idx, false)
         }
-        drawRow("Total Premi Asuransi (diluar TJH/Lain)", CreditCalculator.formatRupiah(result.totalPremiAsuransi), result.rincianAsuransi.size, true)
+        drawRow("Total Premi Asuransi (diluar TJH/Lain Manual)", CreditCalculator.formatRupiah(result.totalPremiAsuransi), result.rincianAsuransi.size, true)
 
         y += 20f
         val footerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

@@ -7,8 +7,10 @@ import com.example.domain.InstallmentTiming
 import com.example.domain.InsuranceProjectionInput
 import com.example.domain.InterestConversionInput
 import com.example.model.CreditSimulationInput
+import com.example.model.InsuranceRider
 import com.example.model.JenisAsuransi
 import com.example.model.KategoriKendaraan
+import com.example.model.MAX_INSURANCE_RIDERS
 import com.example.model.MetodePerhitungan
 import com.example.model.PaketKredit
 import com.example.model.TjhOption
@@ -66,6 +68,16 @@ class AppPreferences(context: Context) {
         val jenisAsuransi = enumOrDefault(prefs.getString(KEY_CR_ASURANSI, null), JenisAsuransi.ALL_RISK)
         val tjhOption = enumOrDefault(prefs.getString(KEY_CR_TJH, null), TjhOption.NONE)
         val metode = enumOrDefault(prefs.getString(KEY_CR_METODE, null), MetodePerhitungan.PERSEN)
+        val ridersRaw = prefs.getString(KEY_CR_RIDERS, "").orEmpty()
+        val riders = ridersRaw.split(',')
+            .mapNotNull { token ->
+                val trimmed = token.trim()
+                if (trimmed.isEmpty()) null
+                else runCatching { InsuranceRider.valueOf(trimmed) }.getOrNull()
+            }
+            .distinct()
+            .take(MAX_INSURANCE_RIDERS)
+            .toSet()
 
         return CreditSimulationInput(
             paket = paket,
@@ -79,6 +91,7 @@ class AppPreferences(context: Context) {
             provisiText = prefs.getString(KEY_CR_PROVISI, "0") ?: "0",
             adminText = prefs.getString(KEY_CR_ADMIN, "0") ?: "0",
             tjhOption = tjhOption,
+            selectedRiders = riders,
             asuransiLainText = prefs.getString(KEY_CR_ASU_LAIN, "0") ?: "0",
             metode = metode,
             dpPersenText = prefs.getString(KEY_CR_DP_PERSEN, "20") ?: "20",
@@ -92,6 +105,10 @@ class AppPreferences(context: Context) {
     }
 
     fun saveCreditInput(input: CreditSimulationInput) {
+        val ridersStr = input.selectedRiders
+            .sortedBy { it.ordinal }
+            .take(MAX_INSURANCE_RIDERS)
+            .joinToString(",") { it.name }
         prefs.edit()
             .putString(KEY_CR_PAKET, input.paket.name)
             .putString(KEY_CR_WILAYAH, input.wilayah.name)
@@ -104,6 +121,7 @@ class AppPreferences(context: Context) {
             .putString(KEY_CR_PROVISI, input.provisiText)
             .putString(KEY_CR_ADMIN, input.adminText)
             .putString(KEY_CR_TJH, input.tjhOption.name)
+            .putString(KEY_CR_RIDERS, ridersStr)
             .putString(KEY_CR_ASU_LAIN, input.asuransiLainText)
             .putString(KEY_CR_METODE, input.metode.name)
             .putString(KEY_CR_DP_PERSEN, input.dpPersenText)
@@ -129,6 +147,7 @@ class AppPreferences(context: Context) {
             .remove(KEY_CR_PROVISI)
             .remove(KEY_CR_ADMIN)
             .remove(KEY_CR_TJH)
+            .remove(KEY_CR_RIDERS)
             .remove(KEY_CR_ASU_LAIN)
             .remove(KEY_CR_METODE)
             .remove(KEY_CR_DP_PERSEN)
@@ -145,21 +164,40 @@ class AppPreferences(context: Context) {
     fun loadInsuranceInput(): InsuranceProjectionInput {
         val kategori = enumOrDefault(prefs.getString(KEY_INS_KATEGORI, null), KategoriKendaraan.PC)
         val wilayah = enumOrDefault(prefs.getString(KEY_INS_WILAYAH, null), Wilayah.WILAYAH_3)
+        val tjhOption = enumOrDefault(prefs.getString(KEY_INS_TJH_OPTION, null), TjhOption.NONE)
+        val ridersRaw = prefs.getString(KEY_INS_RIDERS, "").orEmpty()
+        val riders = ridersRaw.split(',')
+            .mapNotNull { token ->
+                val trimmed = token.trim()
+                if (trimmed.isEmpty()) null
+                else runCatching { InsuranceRider.valueOf(trimmed) }.getOrNull()
+            }
+            .distinct()
+            .take(MAX_INSURANCE_RIDERS)
+            .toSet()
         return InsuranceProjectionInput(
             kategori = kategori,
             wilayah = wilayah,
             otrText = prefs.getString(KEY_INS_OTR, "") ?: "",
-            tjhText = prefs.getString(KEY_INS_TJH, "0") ?: "0",
+            tjhOption = tjhOption,
+            selectedRiders = riders,
+            asuransiLainText = prefs.getString(KEY_INS_ASU_LAIN, "0") ?: "0",
             tenorTahun = prefs.getInt(KEY_INS_TENOR, 1).coerceIn(1, 8)
         )
     }
 
     fun saveInsuranceInput(input: InsuranceProjectionInput) {
+        val ridersStr = input.selectedRiders
+            .sortedBy { it.ordinal }
+            .take(MAX_INSURANCE_RIDERS)
+            .joinToString(",") { it.name }
         prefs.edit()
             .putString(KEY_INS_KATEGORI, input.kategori.name)
             .putString(KEY_INS_WILAYAH, input.wilayah.name)
             .putString(KEY_INS_OTR, input.otrText)
-            .putString(KEY_INS_TJH, input.tjhText)
+            .putString(KEY_INS_TJH_OPTION, input.tjhOption.name)
+            .putString(KEY_INS_RIDERS, ridersStr)
+            .putString(KEY_INS_ASU_LAIN, input.asuransiLainText)
             .putInt(KEY_INS_TENOR, input.tenorTahun)
             .apply()
     }
@@ -170,6 +208,9 @@ class AppPreferences(context: Context) {
             .remove(KEY_INS_WILAYAH)
             .remove(KEY_INS_OTR)
             .remove(KEY_INS_TJH)
+            .remove(KEY_INS_TJH_OPTION)
+            .remove(KEY_INS_RIDERS)
+            .remove(KEY_INS_ASU_LAIN)
             .remove(KEY_INS_TENOR)
             .apply()
     }
@@ -227,6 +268,7 @@ class AppPreferences(context: Context) {
         private const val KEY_CR_PROVISI = "cr_provisi"
         private const val KEY_CR_ADMIN = "cr_admin"
         private const val KEY_CR_TJH = "cr_tjh"
+        private const val KEY_CR_RIDERS = "cr_riders"
         private const val KEY_CR_ASU_LAIN = "cr_asu_lain"
         private const val KEY_CR_METODE = "cr_metode"
         private const val KEY_CR_DP_PERSEN = "cr_dp_persen"
@@ -241,6 +283,9 @@ class AppPreferences(context: Context) {
         private const val KEY_INS_WILAYAH = "ins_wilayah"
         private const val KEY_INS_OTR = "ins_otr"
         private const val KEY_INS_TJH = "ins_tjh"
+        private const val KEY_INS_TJH_OPTION = "ins_tjh_option"
+        private const val KEY_INS_RIDERS = "ins_riders"
+        private const val KEY_INS_ASU_LAIN = "ins_asu_lain"
         private const val KEY_INS_TENOR = "ins_tenor"
 
         private const val KEY_INT_MODE = "int_mode"

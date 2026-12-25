@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -21,19 +22,28 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -44,11 +54,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.AmortizationCalculator
+import com.example.domain.AmortizationPdfExporter
 import com.example.domain.AmortizationRow
 import com.example.domain.CreditCalculator
 import com.example.model.CreditSimulationResult
 import com.example.ui.i18n.appStrings
 import com.example.ui.theme.JetBrainsMonoFamily
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -70,13 +85,18 @@ fun AmortizationScheduleSheet(
     val schedule = remember(result) { AmortizationCalculator.buildFlatSchedule(result) }
     val horizontalScrollState = rememberScrollState()
     val numberFmt = remember { NumberFormat.getIntegerInstance(Locale.forLanguageTag("id-ID")) }
+    val scope = rememberCoroutineScope()
+    var previewPdfFile by remember { mutableStateOf<File?>(null) }
+    var isGeneratingPreview by remember { mutableStateOf(false) }
+    var isGeneratingExport by remember { mutableStateOf(false) }
+    val isEnglish = s.code == "en"
 
     fun shareSchedule() {
         val text = AmortizationCalculator.formatShareText(
             schedule = schedule,
             unitDisplay = result.unitDisplay,
             flatRatePercent = result.bungaTahunanPersen,
-            isEnglish = s.code == "en"
+            isEnglish = isEnglish
         )
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
             action = Intent.ACTION_SEND
@@ -85,6 +105,59 @@ fun AmortizationScheduleSheet(
             type = "text/plain"
         }
         context.startActivity(Intent.createChooser(sendIntent, s.amortShareChooser))
+    }
+
+    fun generateAndPreviewPdf() {
+        if (isGeneratingPreview || isGeneratingExport) return
+        isGeneratingPreview = true
+        scope.launch {
+            val fileResult = runCatching {
+                withContext(Dispatchers.IO) {
+                    AmortizationPdfExporter.generatePdfFile(
+                        context = context,
+                        result = result,
+                        schedule = schedule,
+                        isEnglish = isEnglish
+                    )
+                }
+            }
+            isGeneratingPreview = false
+            fileResult
+                .onSuccess { previewPdfFile = it }
+                .onFailure {
+                    Toast.makeText(context, s.amortPdfExportFailed, Toast.LENGTH_SHORT).show()
+                }
+        }
+    }
+
+    fun generateAndSharePdf() {
+        if (isGeneratingPreview || isGeneratingExport) return
+        isGeneratingExport = true
+        scope.launch {
+            val fileResult = runCatching {
+                withContext(Dispatchers.IO) {
+                    AmortizationPdfExporter.generatePdfFile(
+                        context = context,
+                        result = result,
+                        schedule = schedule,
+                        isEnglish = isEnglish
+                    )
+                }
+            }
+            isGeneratingExport = false
+            fileResult
+                .onSuccess { file ->
+                    AmortizationPdfExporter.sharePdfFile(
+                        context = context,
+                        pdfFile = file,
+                        title = s.amortPdfDocTitle(result.unitDisplay),
+                        isEnglish = isEnglish
+                    )
+                }
+                .onFailure {
+                    Toast.makeText(context, s.amortPdfExportFailed, Toast.LENGTH_SHORT).show()
+                }
+        }
     }
 
     ModalBottomSheet(
@@ -213,7 +286,7 @@ fun AmortizationScheduleSheet(
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             if (!schedule.isAddb) {
                                 Text(
-                                    text = s.amortAddmNote(result.tenorDisplayBulan),
+                                    text = s.amortAddmNote(schedule.activeMonthlyPayments),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -264,10 +337,11 @@ fun AmortizationScheduleSheet(
                     LazyColumn(
                         modifier = Modifier.heightIn(max = 360.dp)
                     ) {
-                        itemsIndexed(schedule.rows, key = { _, row -> row.month }) { index, row ->
+                        itemsIndexed(schedule.rows, key = { _, row -> row.key }) { index, row ->
                             AmortizationRowItem(
                                 row = row,
                                 numberFmt = numberFmt,
+                                paidOffLabel = s.amortPaidOffLabel,
                                 zebra = index % 2 == 1
                             )
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
@@ -298,8 +372,100 @@ fun AmortizationScheduleSheet(
                 }
             }
 
+            // PDF Preview & Export actions
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedButton(
+                    onClick = { generateAndPreviewPdf() },
+                    enabled = !isGeneratingPreview && !isGeneratingExport,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("amort_view_pdf_button")
+                ) {
+                    if (isGeneratingPreview) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.Visibility,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = s.amortViewPdfBtn,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Button(
+                    onClick = { generateAndSharePdf() },
+                    enabled = !isGeneratingPreview && !isGeneratingExport,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("amort_export_pdf_button")
+                ) {
+                    if (isGeneratingExport) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.PictureAsPdf,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = s.amortExportPdfBtn,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
             Spacer(Modifier.height(2.dp))
         }
+    }
+
+    previewPdfFile?.let { file ->
+        PdfViewerDialog(
+            initialSource = PdfSource.LocalFile(
+                file = file,
+                title = s.amortPdfDocTitle(result.unitDisplay)
+            ),
+            onDismiss = { previewPdfFile = null },
+            onPrint = {
+                AmortizationPdfExporter.printOrSavePdf(
+                    context = context,
+                    result = result,
+                    schedule = schedule,
+                    isEnglish = isEnglish
+                )
+            },
+            onShareFile = { pdf ->
+                AmortizationPdfExporter.sharePdfFile(
+                    context = context,
+                    pdfFile = pdf,
+                    title = s.amortPdfDocTitle(result.unitDisplay),
+                    isEnglish = isEnglish
+                )
+            }
+        )
     }
 }
 
@@ -358,10 +524,12 @@ private fun HeaderCell(
 private fun AmortizationRowItem(
     row: AmortizationRow,
     numberFmt: NumberFormat,
+    paidOffLabel: String,
     zebra: Boolean
 ) {
     val bg = when {
-        row.includedInTdp -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
+        row.includedInTdp -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.48f)
+        row.isPaidOffEmpty -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.28f)
         zebra -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
         else -> MaterialTheme.colorScheme.surface
     }
@@ -378,15 +546,6 @@ private fun AmortizationRowItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(
-                text = row.month.toString(),
-                fontFamily = JetBrainsMonoFamily,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                softWrap = false
-            )
             if (row.includedInTdp) {
                 Surface(
                     shape = RoundedCornerShape(4.dp),
@@ -394,20 +553,58 @@ private fun AmortizationRowItem(
                 ) {
                     Text(
                         text = "TDP",
-                        fontSize = 8.sp,
+                        fontSize = 9.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimary,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.padding(horizontal = 3.dp, vertical = 1.dp)
+                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                    )
+                }
+            } else {
+                Text(
+                    text = row.month.toString(),
+                    fontFamily = JetBrainsMonoFamily,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (row.isPaidOffEmpty) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+        }
+        if (row.isPaidOffEmpty) {
+            NumberCell("-", COL_INSTALLMENT, muted = true)
+            NumberCell("-", COL_PRINCIPAL, muted = true)
+            NumberCell("-", COL_INTEREST, muted = true)
+            Row(
+                modifier = Modifier
+                    .width(COL_BALANCE)
+                    .padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(4.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Text(
+                        text = paidOffLabel,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                     )
                 }
             }
+        } else {
+            NumberCell(numberFmt.format(row.installment), COL_INSTALLMENT, bold = true)
+            NumberCell(numberFmt.format(row.principal), COL_PRINCIPAL)
+            NumberCell(numberFmt.format(row.interest), COL_INTEREST)
+            NumberCell(numberFmt.format(row.remainingPrincipal), COL_BALANCE)
         }
-        NumberCell(numberFmt.format(row.installment), COL_INSTALLMENT, bold = true)
-        NumberCell(numberFmt.format(row.principal), COL_PRINCIPAL)
-        NumberCell(numberFmt.format(row.interest), COL_INTEREST)
-        NumberCell(numberFmt.format(row.remainingPrincipal), COL_BALANCE)
     }
 }
 
@@ -415,14 +612,15 @@ private fun AmortizationRowItem(
 private fun NumberCell(
     text: String,
     width: androidx.compose.ui.unit.Dp,
-    bold: Boolean = false
+    bold: Boolean = false,
+    muted: Boolean = false
 ) {
     Text(
         text = text,
         fontFamily = JetBrainsMonoFamily,
         fontSize = 12.sp,
         fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,
-        color = MaterialTheme.colorScheme.onSurface,
+        color = if (muted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
         textAlign = TextAlign.End,
         maxLines = 1,
         softWrap = false,

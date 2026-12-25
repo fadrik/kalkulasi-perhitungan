@@ -87,7 +87,7 @@ object EnglishStrings : AppStrings {
     override val amortPrincipalLabel = "Principal (PH)"
     override val amortTotalInterestLabel = "Total Interest"
     override val amortTotalPaymentLabel = "Total Paid"
-    override val amortAddmNote: (Int) -> String = { rem -> "1st installment included in TDP (ADDM), $rem× monthly payments left." }
+    override val amortAddmNote: (Int) -> String = { rem -> "1st installment paid upfront in TDP. Months 1–$rem are remaining payments and month ${rem + 1} is already paid off (empty)." }
     override val amortRoundingNote: (String) -> String = { amt -> "Rounded installment in summary: $amt/mo" }
     override val amortColMonth = "Mo"
     override val amortColInstallment = "Payment"
@@ -95,8 +95,13 @@ object EnglishStrings : AppStrings {
     override val amortColInterest = "Interest"
     override val amortColBalance = "Balance"
     override val amortTotalRowLabel = "TOTAL"
+    override val amortPaidOffLabel = "PAID"
     override val amortShareSubject = "Amortization Schedule (Flat Rate)"
     override val amortShareChooser = "Share Amortization Schedule"
+    override val amortViewPdfBtn = "View PDF"
+    override val amortExportPdfBtn = "Export PDF"
+    override val amortPdfDocTitle: (String) -> String = { "Amortization Schedule - $it" }
+    override val amortPdfExportFailed = "Failed to export amortization PDF"
 
     // Input Screen
     override val creditTitle = "Credit Simulation"
@@ -233,8 +238,16 @@ object EnglishStrings : AppStrings {
     override val insuranceCardSubtitle = "Compare All Risk vs TLO rates up to 8 years"
     override val insuranceVehicleTypeLabel = "Vehicle Type"
     override val insuranceOtrPlaceholder = "e.g., 250.000.000"
-    override val insuranceTjhLabel = "3rd-Party Liability"
-    override val insuranceTjhPlaceholder = "e.g., 10.000.000"
+    override val insuranceManualOtherLabel = "Manual Extra / Year (Optional)"
+    override val insuranceOtherPlaceholder = "e.g., 250.000"
+    override val insuranceExtOtherShort = "Other"
+    override val riderFieldLabel: (Int) -> String = { max -> "Extra Riders (Max $max)" }
+    override val riderNoneSelected = "None (0/3)"
+    override val riderRegionHelper: (Int, String) -> String = { max, region -> "Select up to $max riders • $region rates" }
+    override val riderMaxReachedHelper: (Int) -> String = { max -> "Maximum of $max riders selected" }
+    override val riderSheetTitle = "Coverage Extensions (OJK)"
+    override val riderSheetSubtitle: (String) -> String = { region -> "Rates for $region (SEOJK 06/2017)" }
+    override val riderClearBtn = "Clear"
     override val insuranceCalculateBtn = "PROJECT RATES"
     override val insuranceShareSubject: (Int) -> String = { "Insurance Projection $it Yr" }
     override val insuranceShareChooser = "Share Insurance Projection"

@@ -16,32 +16,67 @@ import kotlin.math.abs
 class ToolsCalculatorsTest {
 
     @Test
-    fun insuranceProjectionUses8YearDepRatesAndDepreciatedValueForTierLookup() {
+    fun insuranceProjectionMatchesCreditCalculatorDepreciationTierTjhAndOther() {
         val input = InsuranceProjectionInput(
             kategori = KategoriKendaraan.PC,
             wilayah = Wilayah.WILAYAH_3,
             otrText = "250000000",
-            tjhText = "100000",
+            tjhOption = com.example.model.TjhOption.TJH_375, // UP 50jt -> Rp 375rb/thn
+            asuransiLainText = "250000", // Rp 250rb/thn manual
             tenorTahun = 8
         )
         val res = InsuranceProjectionCalculator.calculate(input).getOrThrow()
         assertEquals(8, res.years.size)
+        assertEquals(375_000.0, res.tjhNominal, 0.01)
+        assertEquals(250_000.0, res.asuransiLainNominal, 0.01)
 
         // Tahun 1: 100% -> 250jt -> PC W3 AR tier <=400jt = 1.79%
         assertEquals(100, res.years[0].nilaiPertanggunganPersen)
         assertEquals(0.0179, res.years[0].rateAllRisk, 1e-6)
-        assertEquals(250_000_000.0 * 0.0179 + 100_000.0, res.years[0].premiAllRisk, 0.01)
+        assertEquals(250_000_000.0 * 0.0179 + 625_000.0, res.years[0].premiAllRisk, 0.01)
 
-        // Tahun 3: 80% -> 200jt -> PC W3 AR tier <=200jt = 2.69% (re-tiered by currentVal!)
-        assertEquals(80, res.years[2].nilaiPertanggunganPersen)
-        assertEquals(200_000_000.0, res.years[2].hargaPasarUnit, 0.01)
-        assertEquals(0.0269, res.years[2].rateAllRisk, 1e-6)
+        // Tahun 3: 90% (shared with CreditCalculator), keeps initial OTR tier (1.79%)
+        assertEquals(90, res.years[2].nilaiPertanggunganPersen)
+        assertEquals(225_000_000.0, res.years[2].hargaPasarUnit, 0.01)
+        assertEquals(0.0179, res.years[2].rateAllRisk, 1e-6)
 
-        // Tahun 8: 50% -> 125jt -> PC W3 AR tier <=125jt = 2.53%
-        assertEquals(50, res.years[7].nilaiPertanggunganPersen)
-        assertEquals(0.0253, res.years[7].rateAllRisk, 1e-6)
+        // Tahun 8: 65% (shared with CreditCalculator)
+        assertEquals(65, res.years[7].nilaiPertanggunganPersen)
+        assertEquals(0.0179, res.years[7].rateAllRisk, 1e-6)
 
         assertTrue(res.totalAllRisk > res.totalTlo)
+    }
+
+    @Test
+    fun insuranceProjectionAppliesRegionalRidersAndCapsAtThree() {
+        val riders = setOf(
+            com.example.model.InsuranceRider.FLOOD_WIND,
+            com.example.model.InsuranceRider.EARTHQUAKE,
+            com.example.model.InsuranceRider.SRCC,
+            com.example.model.InsuranceRider.TERRORISM // 4th should be capped out
+        )
+        val w2Res = InsuranceProjectionCalculator.calculate(
+            InsuranceProjectionInput(
+                kategori = KategoriKendaraan.PC,
+                wilayah = Wilayah.WILAYAH_2,
+                otrText = "300000000",
+                selectedRiders = riders,
+                tenorTahun = 2
+            )
+        ).getOrThrow()
+
+        // Capped at 3 riders (FLOOD_WIND, EARTHQUAKE, SRCC)
+        assertEquals(3, w2Res.selectedRiders.size)
+        // Wilayah 2: Flood AR 0.10% + Earthquake AR 0.10% + SRCC AR 0.05% = 0.25%
+        assertEquals(0.0025, w2Res.years[0].riderRateAllRisk, 1e-6)
+        // Wilayah 2: Flood TLO 0.075% + Earthquake TLO 0.075% + SRCC TLO 0.035% = 0.185%
+        assertEquals(0.00185, w2Res.years[0].riderRateTlo, 1e-6)
+
+        // Wilayah 1 Earthquake AR is higher (0.12%) than Wilayah 3 (0.075%)
+        val w1Eq = com.example.model.InsuranceRider.EARTHQUAKE.rateAllRisk(Wilayah.WILAYAH_1)
+        val w3Eq = com.example.model.InsuranceRider.EARTHQUAKE.rateAllRisk(Wilayah.WILAYAH_3)
+        assertEquals(0.0012, w1Eq, 1e-6)
+        assertEquals(0.00075, w3Eq, 1e-6)
     }
 
     @Test

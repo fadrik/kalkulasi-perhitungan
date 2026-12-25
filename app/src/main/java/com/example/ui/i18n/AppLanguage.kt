@@ -6,6 +6,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import com.example.domain.ConversionMode
 import com.example.domain.InstallmentTiming
 import com.example.domain.ScanFilter
+import com.example.model.InsuranceRider
 import com.example.model.JenisAsuransi
 import com.example.model.KategoriKendaraan
 import com.example.model.MetodePerhitungan
@@ -139,8 +140,13 @@ interface AppStrings {
     val amortColInterest: String
     val amortColBalance: String
     val amortTotalRowLabel: String
+    val amortPaidOffLabel: String
     val amortShareSubject: String
     val amortShareChooser: String
+    val amortViewPdfBtn: String
+    val amortExportPdfBtn: String
+    val amortPdfDocTitle: (String) -> String
+    val amortPdfExportFailed: String
 
     // Input Screen (Simulasi Kredit)
     val creditTitle: String
@@ -277,8 +283,16 @@ interface AppStrings {
     val insuranceCardSubtitle: String
     val insuranceVehicleTypeLabel: String
     val insuranceOtrPlaceholder: String
-    val insuranceTjhLabel: String
-    val insuranceTjhPlaceholder: String
+    val insuranceManualOtherLabel: String
+    val insuranceOtherPlaceholder: String
+    val insuranceExtOtherShort: String
+    val riderFieldLabel: (Int) -> String
+    val riderNoneSelected: String
+    val riderRegionHelper: (Int, String) -> String
+    val riderMaxReachedHelper: (Int) -> String
+    val riderSheetTitle: String
+    val riderSheetSubtitle: (String) -> String
+    val riderClearBtn: String
     val insuranceCalculateBtn: String
     val insuranceShareSubject: (Int) -> String
     val insuranceShareChooser: String
@@ -431,8 +445,27 @@ interface AppStrings {
 
     fun tjhLabel(option: TjhOption): String = when (option) {
         TjhOption.NONE -> if (code == "en") "None (0)" else "Tidak Ada (0)"
-        TjhOption.TJH_100 -> if (code == "en") "Rp 100.000 / yr" else "Rp 100.000 / thn"
-        TjhOption.TJH_150 -> if (code == "en") "Rp 150.000 / yr" else "Rp 150.000 / thn"
+        TjhOption.TJH_100 -> if (code == "en") "Rp 100.000/yr (UP 10jt)" else "Rp 100.000/thn (UP 10jt)"
+        TjhOption.TJH_150 -> if (code == "en") "Rp 150.000/yr (UP 15jt)" else "Rp 150.000/thn (UP 15jt)"
+        TjhOption.TJH_375 -> if (code == "en") "Rp 375.000/yr (UP 50jt)" else "Rp 375.000/thn (UP 50jt)"
+    }
+
+    fun riderLabel(rider: InsuranceRider): String = when (rider) {
+        InsuranceRider.FLOOD_WIND -> if (code == "en") "Flood & Windstorm" else "Banjir & Angin Topan"
+        InsuranceRider.EARTHQUAKE -> if (code == "en") "Earthquake & Tsunami" else "Gempa Bumi & Tsunami"
+        InsuranceRider.SRCC -> if (code == "en") "Riot & Strike" else "Huru-Hara / Kerusuhan"
+        InsuranceRider.TERRORISM -> if (code == "en") "Terrorism & Sabotage" else "Terorisme & Sabotase"
+        InsuranceRider.PA_DRIVER -> if (code == "en") "Driver PA (UP 10jt)" else "PA Pengemudi (UP 10jt)"
+        InsuranceRider.PA_PASSENGER -> if (code == "en") "Passenger PA (4×10jt)" else "PA Penumpang (4×10jt)"
+    }
+
+    fun riderShortLabel(rider: InsuranceRider): String = when (rider) {
+        InsuranceRider.FLOOD_WIND -> if (code == "en") "Flood" else "Banjir"
+        InsuranceRider.EARTHQUAKE -> if (code == "en") "Earthquake" else "Gempa"
+        InsuranceRider.SRCC -> "SRCC"
+        InsuranceRider.TERRORISM -> if (code == "en") "Terrorism" else "Terorisme"
+        InsuranceRider.PA_DRIVER -> if (code == "en") "Driver PA" else "PA Sopir"
+        InsuranceRider.PA_PASSENGER -> if (code == "en") "Pass. PA" else "PA Penump."
     }
 
     fun conversionModeLabel(mode: ConversionMode): String = when (mode) {
@@ -465,8 +498,12 @@ interface AppStrings {
             raw.contains("Harga OTR wajib diisi", ignoreCase = true) -> "OTR price must be greater than 0."
             raw.contains("Masukkan target TDP", ignoreCase = true) -> "Enter target TDP"
             raw.contains("Target TDP wajib diisi", ignoreCase = true) -> "Target TDP must be greater than 0."
+            raw.contains("Target TDP terlalu kecil", ignoreCase = true) -> raw.replace("Target TDP terlalu kecil. Minimal sekitar", "Target TDP is too low. Minimum around")
+            raw.contains("Target TDP terlalu besar", ignoreCase = true) -> raw.replace("Target TDP terlalu besar. Maksimal sekitar", "Target TDP is too high. Maximum around")
             raw.contains("Masukkan target Angsuran", ignoreCase = true) -> "Enter target installment"
             raw.contains("Target Angsuran wajib diisi", ignoreCase = true) -> "Target installment must be greater than 0."
+            raw.contains("Target Angsuran terlalu besar", ignoreCase = true) -> raw.replace("Target Angsuran terlalu besar. Maksimal sekitar", "Target installment is too high. Maximum around")
+            raw.contains("Target Angsuran terlalu kecil", ignoreCase = true) -> raw.replace("Target Angsuran terlalu kecil. Minimal sekitar", "Target installment is too low. Minimum around")
             raw.contains("Gagal menghitung simulasi", ignoreCase = true) -> "Failed to calculate simulation."
             raw.contains("angka bunga", ignoreCase = true) -> "Enter a valid interest rate."
             raw.contains("tenor", ignoreCase = true) -> "Enter a valid tenor in months."

@@ -1,14 +1,19 @@
 package com.example.domain
 
+import com.example.model.InsuranceRider
 import com.example.model.JenisAsuransi
 import com.example.model.KategoriKendaraan
+import com.example.model.MAX_INSURANCE_RIDERS
+import com.example.model.TjhOption
 import com.example.model.Wilayah
 
 data class InsuranceProjectionInput(
     val kategori: KategoriKendaraan = KategoriKendaraan.PC,
     val wilayah: Wilayah = Wilayah.WILAYAH_3,
     val otrText: String = "",
-    val tjhText: String = "0",
+    val tjhOption: TjhOption = TjhOption.NONE,
+    val selectedRiders: Set<InsuranceRider> = emptySet(),
+    val asuransiLainText: String = "0",
     val tenorTahun: Int = 1
 )
 
@@ -18,15 +23,24 @@ data class InsuranceYearProjection(
     val hargaPasarUnit: Double,
     val rateAllRisk: Double,
     val rateTlo: Double,
+    val riderRateAllRisk: Double = 0.0,
+    val riderRateTlo: Double = 0.0,
+    val riderPremiAllRisk: Double = 0.0,
+    val riderPremiTlo: Double = 0.0,
     val premiAllRisk: Double,
     val premiTlo: Double,
     val selisihPremi: Double
-)
+) {
+    val totalRateAllRisk: Double get() = rateAllRisk + riderRateAllRisk
+    val totalRateTlo: Double get() = rateTlo + riderRateTlo
+}
 
 data class InsuranceProjectionResult(
     val input: InsuranceProjectionInput,
     val hargaOtr: Double,
     val tjhNominal: Double,
+    val selectedRiders: List<InsuranceRider>,
+    val asuransiLainNominal: Double,
     val tenorTahun: Int,
     val years: List<InsuranceYearProjection>,
     val totalAllRisk: Double,
@@ -37,12 +51,18 @@ data class InsuranceProjectionResult(
 
 object InsuranceProjectionCalculator {
 
-    // Data Nilai Sisa Kendaraan (Market Value %) selama 8 Tahun — sesuai kalkulator_asuransi_1a1300db.html
-    val depRates = listOf(1.00, 0.90, 0.80, 0.70, 0.65, 0.60, 0.55, 0.50)
+    // Shared depreciation schedule with CreditCalculator so both tabs produce identical premiums.
+    val depRates: List<Double>
+        get() = CreditCalculator.depreciationSchedule
 
     fun calculate(input: InsuranceProjectionInput): Result<InsuranceProjectionResult> {
         val price = CreditCalculator.parseRupiah(input.otrText)
-        val tjh = CreditCalculator.parseRupiah(input.tjhText)
+        val tjhAnnualPremium = input.tjhOption.nominal.toDouble()
+        val otherAnnualPremium = CreditCalculator.parseRupiah(input.asuransiLainText)
+        val fixedExtrasPerYear = tjhAnnualPremium + otherAnnualPremium
+        val activeRiders = input.selectedRiders
+            .sortedBy { it.ordinal }
+            .take(MAX_INSURANCE_RIDERS)
         val tenor = input.tenorTahun.coerceIn(1, 8)
 
         if (price <= 0.0) {
@@ -53,27 +73,33 @@ object InsuranceProjectionCalculator {
         var totalAllRisk = 0.0
         var totalTlo = 0.0
 
+        // Use initial OTR tier lookup to stay strictly consistent with CreditCalculator.
+        val rateAR = CreditCalculator.getInsuranceRate(
+            category = input.kategori,
+            type = JenisAsuransi.ALL_RISK,
+            otr = price,
+            region = input.wilayah
+        )
+        val rateTLO = CreditCalculator.getInsuranceRate(
+            category = input.kategori,
+            type = JenisAsuransi.TLO,
+            otr = price,
+            region = input.wilayah
+        )
+        val riderRateAR = activeRiders.sumOf { it.rateAllRisk(input.wilayah) }
+        val riderRateTLO = activeRiders.sumOf { it.rateTlo(input.wilayah) }
+
         for (i in 0 until tenor) {
             val year = i + 1
-            val dep = depRates[i]
+            val dep = depRates.getOrElse(i) { 0.65 }
             val currentVal = price * dep
             val displayPercent = kotlin.math.round(dep * 100.0).toInt()
 
-            val rateAR = CreditCalculator.getInsuranceRate(
-                category = input.kategori,
-                type = JenisAsuransi.ALL_RISK,
-                otr = currentVal,
-                region = input.wilayah
-            )
-            val rateTLO = CreditCalculator.getInsuranceRate(
-                category = input.kategori,
-                type = JenisAsuransi.TLO,
-                otr = currentVal,
-                region = input.wilayah
-            )
+            val riderPremiAR = activeRiders.sumOf { it.annualCost(currentVal, input.wilayah, isAllRisk = true) }
+            val riderPremiTLO = activeRiders.sumOf { it.annualCost(currentVal, input.wilayah, isAllRisk = false) }
 
-            val premiumAR = (currentVal * rateAR) + tjh
-            val premiumTLO = (currentVal * rateTLO) + tjh
+            val premiumAR = (currentVal * rateAR) + riderPremiAR + fixedExtrasPerYear
+            val premiumTLO = (currentVal * rateTLO) + riderPremiTLO + fixedExtrasPerYear
 
             totalAllRisk += premiumAR
             totalTlo += premiumTLO
@@ -85,6 +111,10 @@ object InsuranceProjectionCalculator {
                     hargaPasarUnit = currentVal,
                     rateAllRisk = rateAR,
                     rateTlo = rateTLO,
+                    riderRateAllRisk = riderRateAR,
+                    riderRateTlo = riderRateTLO,
+                    riderPremiAllRisk = riderPremiAR,
+                    riderPremiTlo = riderPremiTLO,
                     premiAllRisk = premiumAR,
                     premiTlo = premiumTLO,
                     selisihPremi = premiumAR - premiumTLO
@@ -94,9 +124,11 @@ object InsuranceProjectionCalculator {
 
         return Result.success(
             InsuranceProjectionResult(
-                input = input.copy(tenorTahun = tenor),
+                input = input.copy(tenorTahun = tenor, selectedRiders = activeRiders.toSet()),
                 hargaOtr = price,
-                tjhNominal = tjh,
+                tjhNominal = tjhAnnualPremium,
+                selectedRiders = activeRiders,
+                asuransiLainNominal = otherAnnualPremium,
                 tenorTahun = tenor,
                 years = years,
                 totalAllRisk = totalAllRisk,
@@ -112,7 +144,14 @@ object InsuranceProjectionCalculator {
         appendLine("*Wilayah* : ${result.input.wilayah.label}")
         appendLine("*Harga OTR* : ${CreditCalculator.formatRupiah(result.hargaOtr)}")
         if (result.tjhNominal > 0.0) {
-            appendLine("*TJH Pihak ke-3* : ${CreditCalculator.formatRupiah(result.tjhNominal)}")
+            appendLine("*TJH Pihak ke-3* : ${CreditCalculator.formatRupiah(result.tjhNominal)}/thn")
+        }
+        if (result.selectedRiders.isNotEmpty()) {
+            val riderNames = result.selectedRiders.joinToString(", ") { it.label }
+            appendLine("*Perluasan (${result.selectedRiders.size}/$MAX_INSURANCE_RIDERS)* : $riderNames")
+        }
+        if (result.asuransiLainNominal > 0.0) {
+            appendLine("*Biaya Lain Manual* : ${CreditCalculator.formatRupiah(result.asuransiLainNominal)}/thn")
         }
         appendLine()
         result.years.forEach { y ->

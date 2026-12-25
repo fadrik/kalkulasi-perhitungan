@@ -380,7 +380,7 @@ fun ResultScreen(
                                     maxLines = 1
                                 )
                                 Text(
-                                    text = s.resultRateLabel(CreditCalculator.formatPercent(item.rate * 100)),
+                                    text = s.resultRateLabel(CreditCalculator.formatPercent(item.totalRate * 100)),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1
@@ -388,6 +388,13 @@ fun ResultScreen(
                             }
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                    if (result.selectedRiders.isNotEmpty()) {
+                        val riderSummary = result.selectedRiders.joinToString(", ") { s.riderShortLabel(it) }
+                        DetailLine(
+                            "${s.riderFieldLabel(com.example.model.MAX_INSURANCE_RIDERS).substringBefore(" (")} (${result.selectedRiders.size})",
+                            riderSummary
+                        )
                     }
                     if (result.tjhPerTahun > 0.0) {
                         DetailLine(

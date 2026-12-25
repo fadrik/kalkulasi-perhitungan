@@ -6,8 +6,10 @@ import com.example.data.AppPreferences
 import com.example.domain.CreditCalculator
 import com.example.model.CreditSimulationInput
 import com.example.model.CreditSimulationResult
+import com.example.model.InsuranceRider
 import com.example.model.JenisAsuransi
 import com.example.model.KategoriKendaraan
+import com.example.model.MAX_INSURANCE_RIDERS
 import com.example.model.MetodePerhitungan
 import com.example.model.PaketKredit
 import com.example.model.TjhOption
@@ -124,6 +126,24 @@ class CreditSimulationViewModel(
 
     fun onTjhChange(option: TjhOption) {
         updateAndPersist { it.copy(input = it.input.copy(tjhOption = option), errorMessage = null) }
+    }
+
+    fun onToggleRider(rider: InsuranceRider) {
+        updateAndPersist { state ->
+            val current = state.input.selectedRiders
+            val next = if (rider in current) {
+                current - rider
+            } else if (current.size < MAX_INSURANCE_RIDERS) {
+                current + rider
+            } else {
+                current
+            }
+            state.copy(input = state.input.copy(selectedRiders = next), errorMessage = null)
+        }
+    }
+
+    fun onClearRiders() {
+        updateAndPersist { it.copy(input = it.input.copy(selectedRiders = emptySet()), errorMessage = null) }
     }
 
     fun onAsuransiLainChange(raw: String) {

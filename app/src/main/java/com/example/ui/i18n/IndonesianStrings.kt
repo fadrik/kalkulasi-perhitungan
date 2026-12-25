@@ -87,7 +87,7 @@ object IndonesianStrings : AppStrings {
     override val amortPrincipalLabel = "Pokok (PH)"
     override val amortTotalInterestLabel = "Total Bunga"
     override val amortTotalPaymentLabel = "Total Bayar"
-    override val amortAddmNote: (Int) -> String = { rem -> "Angsuran ke-1 masuk TDP (ADDM), sisa $rem× cicilan bulanan." }
+    override val amortAddmNote: (Int) -> String = { rem -> "Angsuran ke-1 dibayar di muka (TDP). Bulan 1–$rem adalah sisa cicilan dan bulan ${rem + 1} sudah lunas (kosong)." }
     override val amortRoundingNote: (String) -> String = { amt -> "Angsuran dibulatkan di ringkasan: $amt/bln" }
     override val amortColMonth = "Bln"
     override val amortColInstallment = "Angsuran"
@@ -95,8 +95,13 @@ object IndonesianStrings : AppStrings {
     override val amortColInterest = "Bunga"
     override val amortColBalance = "Sisa Pokok"
     override val amortTotalRowLabel = "TOTAL"
+    override val amortPaidOffLabel = "LUNAS"
     override val amortShareSubject = "Tabel Amortisasi (Bunga Flat)"
     override val amortShareChooser = "Bagikan Tabel Amortisasi"
+    override val amortViewPdfBtn = "Lihat PDF"
+    override val amortExportPdfBtn = "Ekspor PDF"
+    override val amortPdfDocTitle: (String) -> String = { "Tabel Amortisasi - $it" }
+    override val amortPdfExportFailed = "Gagal membuat PDF tabel amortisasi"
 
     // Input Screen
     override val creditTitle = "Simulasi Kredit"
@@ -233,8 +238,16 @@ object IndonesianStrings : AppStrings {
     override val insuranceCardSubtitle = "Bandingkan tarif All Risk vs TLO hingga 8 tahun"
     override val insuranceVehicleTypeLabel = "Jenis Kendaraan"
     override val insuranceOtrPlaceholder = "Contoh: 250.000.000"
-    override val insuranceTjhLabel = "TJH Pihak ke-3"
-    override val insuranceTjhPlaceholder = "Contoh: 10.000.000"
+    override val insuranceManualOtherLabel = "Biaya Lain Manual / Tahun (Opsional)"
+    override val insuranceOtherPlaceholder = "Contoh: 250.000"
+    override val insuranceExtOtherShort = "Lain"
+    override val riderFieldLabel: (Int) -> String = { max -> "Asuransi Tambahan (Maks. $max)" }
+    override val riderNoneSelected = "Tidak Ada (0/3)"
+    override val riderRegionHelper: (Int, String) -> String = { max, region -> "Pilih maks. $max perluasan • Tarif $region" }
+    override val riderMaxReachedHelper: (Int) -> String = { max -> "Maksimal $max perluasan dipilih" }
+    override val riderSheetTitle = "Perluasan Jaminan (OJK)"
+    override val riderSheetSubtitle: (String) -> String = { region -> "Tarif sesuai $region (SEOJK 06/2017)" }
+    override val riderClearBtn = "Kosongkan"
     override val insuranceCalculateBtn = "HITUNG PROYEKSI"
     override val insuranceShareSubject: (Int) -> String = { "Proyeksi Asuransi $it Tahun" }
     override val insuranceShareChooser = "Bagikan Proyeksi Asuransi"
