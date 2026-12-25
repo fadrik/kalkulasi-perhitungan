@@ -117,6 +117,8 @@ interface AppStrings {
     val aiSuggestionAnalyze: String
     val aiSuggestionCompareAddm: String
     val aiSuggestionInsurance: String
+    val aiSuggestionVoiceCredit: String
+    val aiSuggestionVoiceInterest: String
     val aiContextBadge: (String) -> String
     val aiRetryBtn: String
     val aiTimeoutError: String
@@ -124,6 +126,24 @@ interface AppStrings {
     val aiGenericError: String
     val infoAiTitle: String
     val infoAiDesc: String
+    val aiMicStartDesc: String
+    val aiMicStopDesc: String
+    val aiMicCancelDesc: String
+    val aiListeningStatus: String
+    val aiVoiceProcessingText: String
+    val aiVoiceLabel: String
+    val aiMicPermissionDenied: String
+    val aiMicUnavailableError: String
+    val aiTtsOnDesc: String
+    val aiTtsOffDesc: String
+    val aiOpenResultBtn: String
+    val aiCalcCardCreditTitle: String
+    val aiCalcCardInterestTitle: String
+    val aiCalcCardInsuranceTitle: String
+    val aiCalcCardInstallmentLabel: String
+    val aiCalcCardTdpLabel: String
+    val aiCalcCardAllRiskLabel: String
+    val aiCalcCardTloLabel: String
 
     // Amortization Schedule (Flat Rate)
     val amortOpenDesc: String
@@ -400,6 +420,7 @@ interface AppStrings {
         AppAccentColor.VIOLET -> if (code == "en") "Violet" else "Ungu"
         AppAccentColor.AMBER -> "Amber"
         AppAccentColor.CRIMSON -> if (code == "en") "Crimson" else "Marun"
+        AppAccentColor.BLACK -> if (code == "en") "Black" else "Hitam"
     }
 
     fun paketLabel(paket: PaketKredit): String = when (paket) {
@@ -435,6 +456,21 @@ interface AppStrings {
         JenisAsuransi.ALL_RISK -> "All Risk"
         JenisAsuransi.TLO -> "TLO"
         JenisAsuransi.KOMBINASI -> if (code == "en") "Combination" else "Kombinasi"
+    }
+
+    fun insuranceCoverageWithExtrasLabel(
+        jenis: JenisAsuransi,
+        hasTjh: Boolean,
+        riders: List<InsuranceRider>,
+        hasManualOther: Boolean
+    ): String {
+        val base = jenisAsuransiSimpleLabel(jenis)
+        val extras = buildList {
+            if (hasTjh) add("TJH")
+            riders.forEach { add(riderShortLabel(it)) }
+            if (hasManualOther) add(insuranceExtOtherShort)
+        }
+        return if (extras.isEmpty()) base else "$base + ${extras.joinToString(" + ")}"
     }
 
     fun metodeLabel(metode: MetodePerhitungan): String = when (metode) {

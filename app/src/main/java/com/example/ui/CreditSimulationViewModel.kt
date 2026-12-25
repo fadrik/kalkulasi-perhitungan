@@ -277,6 +277,30 @@ class CreditSimulationViewModel(
         _uiState.value = CreditSimulationUiState()
     }
 
+    fun applyAiCalculation(
+        input: CreditSimulationInput,
+        result: CreditSimulationResult,
+        openResultScreen: Boolean = false
+    ) {
+        prefs?.saveCreditInput(input)
+        _uiState.update { state ->
+            state.copy(
+                input = input,
+                result = result,
+                currentScreen = if (openResultScreen) AppScreen.RESULT else state.currentScreen,
+                otrError = null,
+                targetError = null,
+                errorMessage = null
+            )
+        }
+    }
+
+    fun openResultScreen() {
+        _uiState.update { state ->
+            if (state.result != null) state.copy(currentScreen = AppScreen.RESULT) else state
+        }
+    }
+
     fun clearError() {
         _uiState.update { it.copy(errorMessage = null) }
     }

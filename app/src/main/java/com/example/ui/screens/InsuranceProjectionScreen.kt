@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
@@ -90,6 +91,7 @@ fun InsuranceProjectionScreen(
     onCalculate: () -> Unit,
     onReset: () -> Unit,
     onOpenSettings: () -> Unit = {},
+    onOpenAiAssistant: () -> Unit = {},
     contentWindowInsets: WindowInsets = WindowInsets.statusBars,
     modifier: Modifier = Modifier
 ) {
@@ -123,6 +125,16 @@ fun InsuranceProjectionScreen(
                     }
                 },
                 actions = {
+                    IconButton(
+                        onClick = onOpenAiAssistant,
+                        modifier = Modifier.testTag("insurance_open_ai_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = s.aiOpenDesc,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
                     if (result != null) {
                         IconButton(
                             onClick = {

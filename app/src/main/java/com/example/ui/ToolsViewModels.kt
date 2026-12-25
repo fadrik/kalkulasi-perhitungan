@@ -107,6 +107,14 @@ class InsuranceProjectionViewModel(
         _uiState.value = InsuranceProjectionUiState()
     }
 
+    fun applyAiCalculation(
+        input: InsuranceProjectionInput,
+        result: InsuranceProjectionResult
+    ) {
+        prefs?.saveInsuranceInput(input)
+        _uiState.update { it.copy(input = input, result = result, otrError = null) }
+    }
+
     class Factory(private val prefs: AppPreferences) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -200,6 +208,14 @@ class InterestConverterViewModel(
     fun onReset() {
         prefs?.clearInterestInput()
         _uiState.value = InterestConverterUiState()
+    }
+
+    fun applyAiCalculation(
+        input: InterestConversionInput,
+        result: InterestConversionResult
+    ) {
+        prefs?.saveInterestInput(input)
+        _uiState.update { it.copy(input = input, result = result, errorMessage = null) }
     }
 
     class Factory(private val prefs: AppPreferences) : ViewModelProvider.Factory {

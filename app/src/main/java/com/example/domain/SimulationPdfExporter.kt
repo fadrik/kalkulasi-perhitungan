@@ -176,7 +176,11 @@ object SimulationPdfExporter {
             y + 48f,
             subtitlePaint
         )
-        val badgeText = result.keteranganJenisAsuransiSingkat
+        val badgeText = when (result.input.jenisAsuransi) {
+            JenisAsuransi.ALL_RISK -> "ALL RISK"
+            JenisAsuransi.TLO -> "TLO"
+            JenisAsuransi.KOMBINASI -> "KOMBINASI"
+        }
         val badgeW = badgeTextPaint.measureText(badgeText) + 18f
         val badgeRect = RectF(pageWidth - margin - 16f - badgeW, y + 20f, pageWidth - margin - 16f, y + 42f)
         canvas.drawRoundRect(badgeRect, 11f, 11f, badgePaint)
@@ -248,7 +252,7 @@ object SimulationPdfExporter {
                 "DP Murni",
                 "${CreditCalculator.formatPercent(result.dpPersenAktual)}  |  ${CreditCalculator.formatRupiah(result.details.dpMurni)}"
             ),
-            PdfRow("Tenor", "${result.tenorTahun}th"),
+            PdfRow("Tenor", "${result.tenorTahun} Tahun"),
             PdfRow("Jenis Asuransi", result.keteranganJenisAsuransi),
             PdfRow(
                 result.asuransiLabelTabel,
@@ -292,7 +296,11 @@ object SimulationPdfExporter {
         y += 10f
         canvas.drawLine(margin, y, pageWidth - margin, y, linePaint)
         result.rincianAsuransi.forEachIndexed { idx, item ->
-            val riderSuffix = if (item.riderPremi > 0.0) " + Perluasan" else ""
+            val riderSuffix = if (item.riderPremi > 0.0 && result.selectedRiders.isNotEmpty()) {
+                " + ${result.selectedRiders.joinToString(" + ") { it.shortLabel }}"
+            } else {
+                ""
+            }
             val label = "Tahun ${item.tahunKe} (${item.tipeLabel}$riderSuffix)  •  Rate ${CreditCalculator.formatPercent(item.totalRate * 100)}"
             drawRow(label, CreditCalculator.formatRupiah(item.premi), idx, false)
         }

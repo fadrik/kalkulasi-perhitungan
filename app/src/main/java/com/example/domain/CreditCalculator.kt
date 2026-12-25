@@ -432,7 +432,9 @@ object CreditCalculator {
 
         val (keteranganLengkap, keteranganSingkat) = buildInsuranceDescriptions(
             jenis = input.jenisAsuransi,
-            tenorTahun = tenorTahun
+            tjhPerTahun = tjhPerTahun,
+            activeRiders = activeRiders,
+            asuransiLainPerTahun = asuransiLainPerTahun
         )
 
         val draftResult = CreditSimulationResult(
@@ -467,13 +469,22 @@ object CreditCalculator {
 
     private fun buildInsuranceDescriptions(
         jenis: JenisAsuransi,
-        @Suppress("UNUSED_PARAMETER") tenorTahun: Int
+        tjhPerTahun: Double,
+        activeRiders: List<com.example.model.InsuranceRider>,
+        asuransiLainPerTahun: Double
     ): Pair<String, String> {
-        return when (jenis) {
-            JenisAsuransi.ALL_RISK -> "All Risk" to "ALL RISK"
-            JenisAsuransi.TLO -> "TLO" to "TLO"
-            JenisAsuransi.KOMBINASI -> "Kombinasi" to "KOMBINASI"
+        val base = when (jenis) {
+            JenisAsuransi.ALL_RISK -> "All Risk"
+            JenisAsuransi.TLO -> "TLO"
+            JenisAsuransi.KOMBINASI -> "Kombinasi"
         }
+        val extras = buildList {
+            if (tjhPerTahun > 0.0) add("TJH")
+            activeRiders.forEach { add(it.shortLabel) }
+            if (asuransiLainPerTahun > 0.0) add("Asuransi Lain")
+        }
+        val full = if (extras.isEmpty()) base else "$base + ${extras.joinToString(" + ")}"
+        return full to full.uppercase(indonesiaLocale)
     }
 
     /**
@@ -487,7 +498,7 @@ object CreditCalculator {
         appendLine("*Unit* : ${result.unitDisplay}")
         appendLine("*Harga OTR* : ${formatRupiah(result.otr)}")
         appendLine("*DP Murni* : ${formatPercent(result.dpPersenAktual)} ${formatRupiah(result.details.dpMurni)}")
-        appendLine("*Tenor* : ${result.tenorTahun}th")
+        appendLine("*Tenor* : ${result.tenorTahun} Tahun")
         appendLine("*Jenis Asuransi* : ${result.keteranganJenisAsuransi}")
         val asuransiText = if (result.isFullAsuPH) {
             "Rp 0 (Masuk PH)"

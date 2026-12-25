@@ -34,11 +34,11 @@ class CreditCalculatorTest {
         )
 
         val result = CreditCalculator.calculate(input).getOrThrow()
-        assertEquals("All Risk", result.keteranganJenisAsuransi)
-        assertEquals("ALL RISK", result.keteranganJenisAsuransiSingkat)
+        assertEquals("All Risk + TJH", result.keteranganJenisAsuransi)
+        assertEquals("ALL RISK + TJH", result.keteranganJenisAsuransiSingkat)
         assertEquals(35, result.tenorDisplayBulan)
-        assertTrue(result.shareText.contains("*Tenor* : 3th"))
-        assertTrue(result.shareText.contains("*Jenis Asuransi* : All Risk"))
+        assertTrue(result.shareText.contains("*Tenor* : 3 Tahun"))
+        assertTrue(result.shareText.contains("*Jenis Asuransi* : All Risk + TJH"))
         assertTrue(result.shareText.contains("Pajero Sport Dakar"))
         assertTrue(result.shareText.contains("TJH"))
         assertFalse("Share text must exclude Provisi", result.shareText.contains("Provisi", ignoreCase = true))
@@ -67,7 +67,7 @@ class CreditCalculatorTest {
         assertEquals("TLO", result.keteranganJenisAsuransi)
         assertEquals("TLO", result.keteranganJenisAsuransiSingkat)
         assertEquals(24, result.tenorDisplayBulan)
-        assertTrue(result.shareText.contains("*Tenor* : 2th"))
+        assertTrue(result.shareText.contains("*Tenor* : 2 Tahun"))
         assertTrue(result.shareText.contains("*Jenis Asuransi* : TLO"))
         assertTrue(result.shareText.contains("x 24 Bulan"))
     }
@@ -96,7 +96,7 @@ class CreditCalculatorTest {
         assertEquals(JenisAsuransi.TLO, result.rincianAsuransi[1].tipe)
         assertEquals("Kombinasi", result.keteranganJenisAsuransi)
         assertEquals("KOMBINASI", result.keteranganJenisAsuransiSingkat)
-        assertTrue(result.shareText.contains("*Tenor* : 4th"))
+        assertTrue(result.shareText.contains("*Tenor* : 4 Tahun"))
         assertTrue(result.shareText.contains("*Jenis Asuransi* : Kombinasi"))
         assertTrue(result.shareText.contains("Rp 0 (Masuk PH)"))
     }
@@ -216,6 +216,9 @@ class CreditCalculatorTest {
         assertEquals(0.00185, withRiders.rincianAsuransi[1].riderRate, 1e-6)
         assertEquals(300_000_000.0 * 0.95 * 0.00185, withRiders.rincianAsuransi[1].riderPremi, 0.01)
         assertEquals("Premi Asu, TJH & Lain", withRiders.asuransiLabelTabel)
+        assertEquals("Kombinasi + TJH + Banjir + Gempa + SRCC", withRiders.keteranganJenisAsuransi)
+        assertEquals("KOMBINASI + TJH + BANJIR + GEMPA + SRCC", withRiders.keteranganJenisAsuransiSingkat)
+        assertTrue(withRiders.shareText.contains("*Jenis Asuransi* : Kombinasi + TJH + Banjir + Gempa + SRCC"))
     }
 
     @Test

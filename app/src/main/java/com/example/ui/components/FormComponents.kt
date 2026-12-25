@@ -419,7 +419,8 @@ fun InsuranceTypeBadge(
     jenis: JenisAsuransi,
     label: String,
     modifier: Modifier = Modifier,
-    onDarkSurface: Boolean = false
+    onDarkSurface: Boolean = false,
+    maxLines: Int = 1
 ) {
     val darkTheme = isSystemInDarkTheme()
     val (bgColor, fgColor) = when (jenis) {
@@ -444,7 +445,7 @@ fun InsuranceTypeBadge(
     Surface(
         modifier = modifier,
         color = bgColor,
-        shape = RoundedCornerShape(999.dp)
+        shape = if (maxLines > 1) RoundedCornerShape(14.dp) else RoundedCornerShape(999.dp)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -462,7 +463,7 @@ fun InsuranceTypeBadge(
                 style = MaterialTheme.typography.labelMedium,
                 color = fgColor,
                 fontWeight = FontWeight.Bold,
-                maxLines = 1,
+                maxLines = maxLines,
                 overflow = TextOverflow.Ellipsis
             )
         }

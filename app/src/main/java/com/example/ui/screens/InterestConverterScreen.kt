@@ -28,6 +28,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Percent
@@ -95,6 +96,7 @@ fun InterestConverterScreen(
     onSwapWithResult: () -> Unit,
     onReset: () -> Unit,
     onOpenSettings: () -> Unit = {},
+    onOpenAiAssistant: () -> Unit = {},
     contentWindowInsets: WindowInsets = WindowInsets.statusBars,
     modifier: Modifier = Modifier
 ) {
@@ -131,6 +133,16 @@ fun InterestConverterScreen(
                     }
                 },
                 actions = {
+                    IconButton(
+                        onClick = onOpenAiAssistant,
+                        modifier = Modifier.testTag("interest_open_ai_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = s.aiOpenDesc,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
                     IconButton(
                         onClick = onReset,
                         modifier = Modifier.testTag("interest_reset_button")

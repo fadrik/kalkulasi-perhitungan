@@ -56,6 +56,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ai.AiCalculationAction
+import com.example.ai.AiTargetFeature
 import com.example.ai.GeminiAssistantViewModel
 import com.example.ai.configureAppCheck
 import com.example.data.AppPreferences
@@ -340,10 +342,46 @@ private fun SimulasiKreditApp() {
 
         if (showAiAssistant) {
             val activeResult = if (aiAttachResultContext) creditState.result else null
+            val activeFeature = when (currentTab) {
+                AppTab.BUNGA -> AiTargetFeature.INTEREST
+                AppTab.ASURANSI -> AiTargetFeature.INSURANCE
+                else -> AiTargetFeature.CREDIT
+            }
             GeminiAssistantSheet(
                 viewModel = aiVm,
+                activeFeature = activeFeature,
+                creditInput = creditState.input,
+                interestInput = interestState.input,
+                insuranceInput = insuranceState.input,
                 contextLabel = activeResult?.unitDisplay,
                 simulationContext = activeResult?.shareText,
+                onActionCalculated = { action ->
+                    when (action) {
+                        is AiCalculationAction.Credit ->
+                            creditVm.applyAiCalculation(action.input, action.result, openResultScreen = false)
+                        is AiCalculationAction.Interest ->
+                            interestVm.applyAiCalculation(action.input, action.result)
+                        is AiCalculationAction.Insurance ->
+                            insuranceVm.applyAiCalculation(action.input, action.result)
+                    }
+                },
+                onOpenCalculatedResult = { action ->
+                    when (action) {
+                        is AiCalculationAction.Credit -> {
+                            creditVm.applyAiCalculation(action.input, action.result, openResultScreen = true)
+                            selectTab(AppTab.KREDIT)
+                        }
+                        is AiCalculationAction.Interest -> {
+                            interestVm.applyAiCalculation(action.input, action.result)
+                            selectTab(AppTab.BUNGA)
+                        }
+                        is AiCalculationAction.Insurance -> {
+                            insuranceVm.applyAiCalculation(action.input, action.result)
+                            selectTab(AppTab.ASURANSI)
+                        }
+                    }
+                    showAiAssistant = false
+                },
                 onDismiss = { showAiAssistant = false }
             )
         }
@@ -427,6 +465,7 @@ private fun TabContent(
                 onSwapWithResult = interestVm::onSwapWithResult,
                 onReset = interestVm::onReset,
                 onOpenSettings = onOpenSettings,
+                onOpenAiAssistant = onOpenAiAssistant,
                 contentWindowInsets = contentWindowInsets
             )
             AppTab.ASURANSI -> InsuranceProjectionScreen(
@@ -442,6 +481,7 @@ private fun TabContent(
                 onCalculate = insuranceVm::onCalculate,
                 onReset = insuranceVm::onReset,
                 onOpenSettings = onOpenSettings,
+                onOpenAiAssistant = onOpenAiAssistant,
                 contentWindowInsets = contentWindowInsets
             )
             AppTab.PDF -> PdfViewerScreen(

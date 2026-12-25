@@ -92,6 +92,17 @@ enum class AppAccentColor(
         onPrimaryDark = Color(0xFF4C0519),
         containerDark = Color(0xFF881337),
         onContainerDark = Color(0xFFFFE4E6)
+    ),
+    BLACK(
+        label = "Hitam",
+        primaryLight = Color(0xFF0B0B0E),
+        primaryLightEnd = Color(0xFF232329),
+        containerLight = Color(0xFFE4E4E7),
+        onContainerLight = Color(0xFF09090B),
+        primaryDark = Color(0xFFE4E4E7),
+        onPrimaryDark = Color(0xFF09090B),
+        containerDark = Color(0xFF27272A),
+        onContainerDark = Color(0xFFFAFAFA)
     )
 }
 

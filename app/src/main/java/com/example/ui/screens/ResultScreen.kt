@@ -9,6 +9,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -216,10 +217,7 @@ fun ResultScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Hero Highlight Card with prominent All Risk / TLO / Kombinasi Badge
-                HeroSummaryCard(result = result)
-
-                // Structured Summary Table Card
+                // Single seamless gradient Summary Table Card
                 SummaryTableCard(result = result)
 
                 // 4 Breakdown Accordion Cards
@@ -330,19 +328,31 @@ fun ResultScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
+                        val coverageLabel = s.insuranceCoverageWithExtrasLabel(
+                            jenis = result.input.jenisAsuransi,
+                            hasTjh = result.tjhPerTahun > 0.0,
+                            riders = result.selectedRiders,
+                            hasManualOther = result.asuransiLainPerTahun > 0.0
+                        )
                         Text(
                             text = s.resultCoverageTypeLabel,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(0.42f)
                         )
                         Spacer(Modifier.width(8.dp))
-                        InsuranceTypeBadge(
-                            jenis = result.input.jenisAsuransi,
-                            label = s.jenisAsuransiSimpleLabel(result.input.jenisAsuransi)
-                        )
+                        Box(
+                            modifier = Modifier.weight(0.58f),
+                            contentAlignment = Alignment.CenterEnd
+                        ) {
+                            InsuranceTypeBadge(
+                                jenis = result.input.jenisAsuransi,
+                                label = coverageLabel,
+                                maxLines = 2
+                            )
+                        }
                     }
                     Spacer(Modifier.height(4.dp))
                     result.rincianAsuransi.forEach { item ->
@@ -738,9 +748,9 @@ fun ResultScreen(
 }
 
 @Composable
-private fun HeroSummaryCard(result: CreditSimulationResult) {
-    val accent = com.example.ui.theme.LocalAccentColor.current
+private fun SummaryTableCard(result: CreditSimulationResult) {
     val s = appStrings()
+    val accent = com.example.ui.theme.LocalAccentColor.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -750,214 +760,135 @@ private fun HeroSummaryCard(result: CreditSimulationResult) {
                     colors = listOf(accent.primaryLight, accent.primaryLightEnd)
                 )
             )
-            .padding(20.dp)
+            .then(
+                if (accent == com.example.ui.theme.AppAccentColor.BLACK) {
+                    Modifier.border(
+                        width = 1.dp,
+                        color = Color.White.copy(alpha = 0.14f),
+                        shape = MaterialTheme.shapes.extraLarge
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            .padding(horizontal = 18.dp, vertical = 14.dp)
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = s.paketLabel(result.input.paket).uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.78f),
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = result.unitDisplay,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-                InsuranceTypeBadge(
-                    jenis = result.input.jenisAsuransi,
-                    label = s.jenisAsuransiSimpleLabel(result.input.jenisAsuransi).uppercase(),
-                    onDarkSurface = true
-                )
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = s.resultHeroInstallment(result.skemaPembayaranSingkat),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.8f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = CreditCalculator.formatRupiah(result.angsuranBulat),
-                    style = MaterialTheme.typography.displaySmall,
+                    text = s.resultTableTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
                     color = Color.White,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = s.resultHeroMonthCount(result.tenorDisplayBulan, s.jenisAsuransiSimpleLabel(result.input.jenisAsuransi)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.9f),
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            HorizontalDivider(color = Color.White.copy(alpha = 0.2f))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                HeroStat(
-                    s.resultHeroTdp,
-                    CreditCalculator.formatRupiah(result.tdpBulat),
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                HeroStat(
-                    s.resultHeroPureDp(CreditCalculator.formatPercent(result.dpPersenAktual)),
-                    CreditCalculator.formatRupiah(result.details.dpMurni),
-                    alignEnd = true,
-                    modifier = Modifier.weight(1f)
-                )
+                Spacer(Modifier.width(8.dp))
+                Surface(
+                    color = Color.White.copy(alpha = 0.2f),
+                    shape = RoundedCornerShape(999.dp)
+                ) {
+                    Text(
+                        text = result.skemaPembayaranSingkat,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
             }
-        }
-    }
-}
+            HorizontalDivider(color = Color.White.copy(alpha = 0.24f))
 
-@Composable
-private fun HeroStat(
-    label: String,
-    value: String,
-    alignEnd: Boolean = false,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = Color.White.copy(alpha = 0.78f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleMedium,
-            color = Color.White,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-private fun SummaryTableCard(result: CreditSimulationResult) {
-    val s = appStrings()
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-        shadowElevation = 1.dp
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = s.resultTableTitle,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-            TableRow(s.resultTablePackage, s.paketLabel(result.input.paket), zebra = false)
-            TableRow(s.resultTableUnit, result.unitDisplay, zebra = true)
-            TableRow(s.resultTableOtr, CreditCalculator.formatRupiah(result.otr), zebra = false)
+            TableRow(s.resultTablePackage, s.paketLabel(result.input.paket))
+            TableRow(s.resultTableUnit, result.unitDisplay)
+            TableRow(s.resultTableOtr, CreditCalculator.formatRupiah(result.otr))
 
             SplitTableRow(
                 label = s.resultTablePureDp,
                 leftText = CreditCalculator.formatPercent(result.dpPersenAktual),
-                rightText = CreditCalculator.formatRupiah(result.details.dpMurni),
-                zebra = true
+                rightText = CreditCalculator.formatRupiah(result.details.dpMurni)
             )
 
-            TableRow(s.resultTableTenor, "${result.tenorTahun}${s.yearShort}", zebra = false)
+            val tenorUnitLabel = if (s.code == "en" && result.tenorTahun == 1) "Year" else s.yearsLabel
+            TableRow(s.resultTableTenor, "${result.tenorTahun} $tenorUnitLabel")
 
-            // Prominent dedicated Insurance Type row
+            // Insurance Type row with dark-surface badge
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
+                val coverageLabel = s.insuranceCoverageWithExtrasLabel(
+                    jenis = result.input.jenisAsuransi,
+                    hasTjh = result.tjhPerTahun > 0.0,
+                    riders = result.selectedRiders,
+                    hasManualOther = result.asuransiLainPerTahun > 0.0
+                )
                 Text(
                     text = s.resultTableInsuranceType,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = Color.White.copy(alpha = 0.80f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(0.45f)
+                    modifier = Modifier.weight(0.42f)
                 )
-                InsuranceTypeBadge(
-                    jenis = result.input.jenisAsuransi,
-                    label = s.jenisAsuransiSimpleLabel(result.input.jenisAsuransi)
-                )
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier.weight(0.58f),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    InsuranceTypeBadge(
+                        jenis = result.input.jenisAsuransi,
+                        label = coverageLabel,
+                        onDarkSurface = true,
+                        maxLines = 2
+                    )
+                }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider(color = Color.White.copy(alpha = 0.2f))
 
             TableRow(
                 label = s.insuranceTableLabel(result.isFullAsuPH, !result.isFullAsuPH && result.input.asuransiMasukPH && result.tenorTahun > 1),
-                value = if (result.isFullAsuPH) s.resultZeroInPh else CreditCalculator.formatRupiah(result.asuransiTampilNominal),
-                zebra = false
+                value = if (result.isFullAsuPH) s.resultZeroInPh else CreditCalculator.formatRupiah(result.asuransiTampilNominal)
             )
 
             SplitTableRow(
                 label = s.resultTableProvision,
                 leftText = CreditCalculator.formatPercent(result.provisiPersen),
                 rightText = if (result.input.provisiMasukPH) "" else CreditCalculator.formatRupiah(result.details.nominalProvisi),
-                muted = result.input.provisiMasukPH,
-                zebra = true
+                muted = result.input.provisiMasukPH
             )
 
             TableRow(
                 label = s.resultTableAdmin,
-                value = if (result.input.adminMasukPH) s.resultZeroInPh else CreditCalculator.formatRupiah(result.admin),
-                zebra = false
+                value = if (result.input.adminMasukPH) s.resultZeroInPh else CreditCalculator.formatRupiah(result.admin)
             )
 
             TableRow(
                 label = s.resultTableFlatInterest,
-                value = CreditCalculator.formatPercent(result.bungaTahunanPersen),
-                zebra = true
+                value = CreditCalculator.formatPercent(result.bungaTahunanPersen)
             )
 
             TableRow(
                 label = s.resultTableInstallment,
                 value = s.resultTableInstallmentVal(CreditCalculator.formatRupiah(result.angsuranBulat), result.tenorDisplayBulan),
-                highlight = true,
-                zebra = false
+                highlight = true
             )
 
             TableRow(
                 label = s.resultTableTdp,
                 value = CreditCalculator.formatRupiah(result.tdpBulat),
                 highlight = true,
-                zebra = true,
                 showDivider = false
             )
         }
@@ -970,27 +901,21 @@ private fun TableRow(
     value: String,
     subValue: String? = null,
     highlight: Boolean = false,
-    zebra: Boolean = false,
     showDivider: Boolean = true
 ) {
-    val bg = when {
-        highlight -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-        zebra -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-        else -> MaterialTheme.colorScheme.surface
-    }
     Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(bg)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
                 text = label,
                 style = if (highlight) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
-                color = if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = if (highlight) FontWeight.Bold else FontWeight.Normal,
+                color = if (highlight) Color.White else Color.White.copy(alpha = 0.80f),
                 modifier = Modifier.weight(0.42f)
             )
             Column(
@@ -999,23 +924,23 @@ private fun TableRow(
             ) {
                 Text(
                     text = value,
-                    style = if (highlight) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (highlight) FontWeight.Bold else FontWeight.Medium,
-                    color = if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    style = if (highlight) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (highlight) FontWeight.Bold else FontWeight.SemiBold,
+                    color = Color.White,
                     textAlign = TextAlign.End
                 )
                 if (subValue != null) {
                     Text(
                         text = subValue,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = Color.White.copy(alpha = 0.78f),
                         textAlign = TextAlign.End
                     )
                 }
             }
         }
         if (showDivider) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider(color = Color.White.copy(alpha = 0.2f))
         }
     }
 }
@@ -1025,27 +950,20 @@ private fun SplitTableRow(
     label: String,
     leftText: String,
     rightText: String,
-    muted: Boolean = false,
-    zebra: Boolean = false
+    muted: Boolean = false
 ) {
-    val bg = if (zebra) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f) else MaterialTheme.colorScheme.surface
-    val textColor = if (muted) {
-        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.30f)
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
+    val valueColor = if (muted) Color.White.copy(alpha = 0.45f) else Color.White
     Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(bg)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = Color.White.copy(alpha = 0.80f),
                 modifier = Modifier.weight(0.42f)
             )
             Row(
@@ -1056,26 +974,26 @@ private fun SplitTableRow(
                 Text(
                     text = leftText,
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (muted) FontWeight.Normal else FontWeight.SemiBold,
-                    color = if (muted) textColor else MaterialTheme.colorScheme.primary
+                    fontWeight = if (muted) FontWeight.Normal else FontWeight.Bold,
+                    color = valueColor
                 )
                 if (rightText.isNotEmpty()) {
                     Text(
                         text = "  |  ",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline
+                        color = Color.White.copy(alpha = 0.45f)
                     )
                     Text(
                         text = rightText,
                         style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = if (muted) FontWeight.Normal else FontWeight.Medium,
-                        color = textColor,
+                        fontWeight = if (muted) FontWeight.Normal else FontWeight.SemiBold,
+                        color = valueColor,
                         textAlign = TextAlign.End
                     )
                 }
             }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        HorizontalDivider(color = Color.White.copy(alpha = 0.2f))
     }
 }
 
