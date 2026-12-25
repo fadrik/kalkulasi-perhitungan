@@ -30,13 +30,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Percent
 import androidx.compose.material.icons.rounded.PictureAsPdf
-import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Visibility
@@ -75,6 +75,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.domain.CreditCalculator
@@ -84,6 +85,7 @@ import com.example.model.JenisAsuransi
 import com.example.ui.components.InsuranceTypeBadge
 import com.example.ui.components.PdfSource
 import com.example.ui.components.PdfViewerDialog
+import com.example.ui.i18n.appStrings
 import com.example.ui.theme.AccentCyan
 import com.example.ui.theme.EmeraldAction
 import com.example.ui.theme.JetBrainsMonoFamily
@@ -100,6 +102,7 @@ fun ResultScreen(
     BackHandler(onBack = onBackToInput)
 
     val context = LocalContext.current
+    val s = appStrings()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var showSharePreview by remember { mutableStateOf(false) }
@@ -113,19 +116,19 @@ fun ResultScreen(
     fun triggerShare() {
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
             action = Intent.ACTION_SEND
-            putExtra(Intent.EXTRA_SUBJECT, "Hasil Simulasi Kredit - ${result.unitDisplay}")
+            putExtra(Intent.EXTRA_SUBJECT, "${s.resultShareSubject} - ${result.unitDisplay}")
             putExtra(Intent.EXTRA_TEXT, result.shareText)
             type = "text/plain"
         }
-        val chooser = Intent.createChooser(sendIntent, "Bagikan Hasil Simulasi")
+        val chooser = Intent.createChooser(sendIntent, s.resultShareChooser)
         context.startActivity(chooser)
     }
 
     fun copyShareText() {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-        clipboard?.setPrimaryClip(ClipData.newPlainText("Hasil Simulasi Kredit", result.shareText))
+        clipboard?.setPrimaryClip(ClipData.newPlainText(s.resultShareSubject, result.shareText))
         scope.launch {
-            snackbarHostState.showSnackbar("Teks simulasi detail berhasil disalin")
+            snackbarHostState.showSnackbar(s.resultCopiedMsg)
         }
     }
 
@@ -138,9 +141,11 @@ fun ResultScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Hasil Simulasi",
+                        text = s.resultTitle,
                         style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onBackground
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
                 navigationIcon = {
@@ -150,7 +155,7 @@ fun ResultScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_back)
+                            contentDescription = s.back
                         )
                     }
                 },
@@ -161,7 +166,7 @@ fun ResultScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Visibility,
-                            contentDescription = stringResource(R.string.cd_preview_share),
+                            contentDescription = s.resultPreviewShareDesc,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -171,7 +176,7 @@ fun ResultScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Share,
-                            contentDescription = stringResource(R.string.cd_share),
+                            contentDescription = s.share,
                             tint = AccentCyan
                         )
                     }
@@ -204,36 +209,36 @@ fun ResultScreen(
 
                 // 4 Breakdown Accordion Cards
                 ExpandableBreakdownCard(
-                    title = "1. Rincian Pokok Hutang (PH)",
+                    title = s.resultBreakdownPhTitle,
                     icon = Icons.Rounded.AccountBalanceWallet,
                     expanded = expandPh,
                     onToggle = { expandPh = !expandPh },
                     testTag = "card_breakdown_ph"
                 ) {
-                    DetailLine("Pokok Awal (OTR - DP Murni)", CreditCalculator.formatRupiah(result.details.pokokAwal))
+                    DetailLine(s.resultPrincipalLabel, CreditCalculator.formatRupiah(result.details.pokokAwal))
                     if (result.input.provisiMasukPH) {
                         DetailLine(
-                            "Provisi Masuk PH (${CreditCalculator.formatPercent(result.provisiPersen)})",
+                            s.resultProvisionPhLabel(CreditCalculator.formatPercent(result.provisiPersen)),
                             CreditCalculator.formatRupiah(result.details.nominalProvisi)
                         )
                     }
                     if (result.input.adminMasukPH) {
-                        DetailLine("Admin Masuk PH", CreditCalculator.formatRupiah(result.admin))
+                        DetailLine(s.resultAdminPhLabel, CreditCalculator.formatRupiah(result.admin))
                     }
                     if (result.isFullAsuPH) {
                         DetailLine(
-                            "Asuransi Kendaraan Masuk PH (Full ${result.tenorTahun} Thn)",
+                            s.resultVehicleInsPhFull(result.tenorTahun),
                             CreditCalculator.formatRupiah(result.totalPremiAsuransi)
                         )
                         if (result.tjhPerTahun > 0.0) {
                             DetailLine(
-                                "TJH Masuk PH (Full ${result.tenorTahun} Thn)",
+                                s.resultTjhPhFull(result.tenorTahun),
                                 CreditCalculator.formatRupiah(result.tjhPerTahun * result.tenorTahun)
                             )
                         }
                         if (result.asuransiLainPerTahun > 0.0) {
                             DetailLine(
-                                "Asuransi Lain Masuk PH (Full ${result.tenorTahun} Thn)",
+                                s.resultOtherInsPhFull(result.tenorTahun),
                                 CreditCalculator.formatRupiah(result.asuransiLainPerTahun * result.tenorTahun)
                             )
                         }
@@ -243,58 +248,63 @@ fun ResultScreen(
                         val lainSisa = result.asuransiLainPerTahun * (result.tenorTahun - 1)
                         if (asuSisa > 0.0) {
                             DetailLine(
-                                "Asuransi Kendaraan Masuk PH (Thn 2-${result.tenorTahun})",
+                                s.resultVehicleInsPhRange(result.tenorTahun),
                                 CreditCalculator.formatRupiah(asuSisa)
                             )
                         }
                         if (tjhSisa > 0.0) {
                             DetailLine(
-                                "TJH Masuk PH (Thn 2-${result.tenorTahun})",
+                                s.resultTjhPhRange(result.tenorTahun),
                                 CreditCalculator.formatRupiah(tjhSisa)
                             )
                         }
                         if (lainSisa > 0.0) {
                             DetailLine(
-                                "Asuransi Lain Masuk PH (Thn 2-${result.tenorTahun})",
+                                s.resultOtherInsPhRange(result.tenorTahun),
                                 CreditCalculator.formatRupiah(lainSisa)
                             )
                         }
                     }
                     FormulaBox(
-                        text = "TOTAL PH = Pokok Awal + Komponen Kapitalisasi\n= ${CreditCalculator.formatRupiah(result.details.pokokHutang)}"
+                        text = s.resultTotalPhFormula(CreditCalculator.formatRupiah(result.details.pokokHutang))
                     )
                 }
 
                 ExpandableBreakdownCard(
-                    title = "2. Rincian Bunga & Angsuran",
+                    title = s.resultBreakdownInterestTitle,
                     icon = Icons.Rounded.Percent,
                     expanded = expandBunga,
                     onToggle = { expandBunga = !expandBunga },
                     testTag = "card_breakdown_bunga"
                 ) {
                     Text(
-                        text = "Bunga Flat Total:",
+                        text = s.resultTotalFlatInterestLabel,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     FormulaBox(
-                        text = "PH (${CreditCalculator.formatRupiah(result.details.pokokHutang)}) × " +
-                            "${CreditCalculator.formatPercent(result.bungaTahunanPersen)} × ${result.tenorTahun} Thn\n" +
-                            "= ${CreditCalculator.formatRupiah(result.details.bungaFlatTotal)}"
+                        text = s.resultFlatInterestFormula(
+                            CreditCalculator.formatRupiah(result.details.pokokHutang),
+                            CreditCalculator.formatPercent(result.bungaTahunanPersen),
+                            result.tenorTahun,
+                            CreditCalculator.formatRupiah(result.details.bungaFlatTotal)
+                        )
                     )
                     Text(
-                        text = "Angsuran Murni (sebelum pembulatan):",
+                        text = s.resultRawInstallmentLabel,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     FormulaBox(
-                        text = "(PH + Total Bunga) / ${result.tenorBulan} Bln\n" +
-                            "= Rp ${CreditCalculator.formatDecimalTwo(result.details.angsuranMurni)}"
+                        text = s.resultRawInstallmentFormula(
+                            result.tenorBulan,
+                            CreditCalculator.formatDecimalTwo(result.details.angsuranMurni)
+                        )
                     )
                 }
 
                 ExpandableBreakdownCard(
-                    title = "3. Rincian Asuransi Berjalan",
+                    title = s.resultBreakdownInsuranceTitle,
                     icon = Icons.Rounded.Shield,
                     expanded = expandAsuransi,
                     onToggle = { expandAsuransi = !expandAsuransi },
@@ -306,13 +316,17 @@ fun ResultScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Jenis Perlindungan",
+                            text = s.resultCoverageTypeLabel,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
+                        Spacer(Modifier.width(8.dp))
                         InsuranceTypeBadge(
                             jenis = result.input.jenisAsuransi,
-                            label = result.keteranganJenisAsuransiSingkat
+                            label = s.jenisAsuransiSimpleLabel(result.input.jenisAsuransi)
                         )
                     }
                     Spacer(Modifier.height(4.dp))
@@ -330,14 +344,16 @@ fun ResultScreen(
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Text(
-                                    text = "Tahun ${item.tahunKe}",
+                                    text = s.resultYearN(item.tahunKe),
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 InsuranceTypeBadge(
                                     jenis = item.tipe,
-                                    label = item.tipeLabel
+                                    label = s.jenisAsuransiSimpleLabel(item.tipe)
                                 )
                             }
                             Column(horizontalAlignment = Alignment.End) {
@@ -345,12 +361,14 @@ fun ResultScreen(
                                     text = CreditCalculator.formatRupiah(item.premi),
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1
                                 )
                                 Text(
-                                    text = "Rate ${CreditCalculator.formatPercent(item.rate * 100)}",
+                                    text = s.resultRateLabel(CreditCalculator.formatPercent(item.rate * 100)),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1
                                 )
                             }
                         }
@@ -358,56 +376,56 @@ fun ResultScreen(
                     }
                     if (result.tjhPerTahun > 0.0) {
                         DetailLine(
-                            "TJH / Tahun",
+                            s.resultTjhPerYear,
                             CreditCalculator.formatRupiah(result.tjhPerTahun)
                         )
                     }
                     if (result.asuransiLainPerTahun > 0.0) {
                         DetailLine(
-                            "Asuransi Lain / Tahun",
+                            s.resultOtherInsPerYear,
                             CreditCalculator.formatRupiah(result.asuransiLainPerTahun)
                         )
                     }
                     FormulaBox(
-                        text = "Total Premi Asuransi saja (diluar TJH/Lain):\n${CreditCalculator.formatRupiah(result.totalPremiAsuransi)}"
+                        text = s.resultTotalInsOnlyFormula(CreditCalculator.formatRupiah(result.totalPremiAsuransi))
                     )
                 }
 
                 ExpandableBreakdownCard(
-                    title = "4. Rincian TDP (Pembayaran Pertama)",
-                    icon = Icons.Rounded.ReceiptLong,
+                    title = s.resultBreakdownTdpTitle,
+                    icon = Icons.AutoMirrored.Rounded.ReceiptLong,
                     expanded = expandTdp,
                     onToggle = { expandTdp = !expandTdp },
                     testTag = "card_breakdown_tdp"
                 ) {
-                    DetailLine("DP Murni", CreditCalculator.formatRupiah(result.details.dpMurni))
+                    DetailLine(s.resultPureDpLabel, CreditCalculator.formatRupiah(result.details.dpMurni))
                     val labelAsuTdp = if (result.tjhPerTahun > 0.0) {
-                        "Asuransi & Lain Thn 1 (+ TJH ${CreditCalculator.formatRupiah(result.tjhPerTahun)})"
+                        s.resultInsTdpWithTjh(CreditCalculator.formatRupiah(result.tjhPerTahun))
                     } else {
-                        "Asuransi & Lain-lain Thn 1 (Upfront)"
+                        s.resultInsTdpUpfront
                     }
                     DetailLine(
                         labelAsuTdp,
-                        if (result.isFullAsuPH) "Rp 0 (Masuk PH)"
+                        if (result.isFullAsuPH) s.resultInPhZero
                         else CreditCalculator.formatRupiah(result.details.asuransiUpfront)
                     )
                     DetailLine(
-                        "Provisi ${if (result.input.provisiMasukPH) "(Masuk PH)" else "(Bayar di Depan)"}",
+                        "${s.resultTableProvision} ${if (result.input.provisiMasukPH) s.resultInPhTag else s.resultPayUpfrontTag}",
                         if (result.input.provisiMasukPH) "Rp 0"
                         else CreditCalculator.formatRupiah(result.details.nominalProvisi)
                     )
                     DetailLine(
-                        "Admin ${if (result.input.adminMasukPH) "(Masuk PH)" else "(Bayar di Depan)"}",
+                        "${s.resultTableAdmin} ${if (result.input.adminMasukPH) s.resultInPhTag else s.resultPayUpfrontTag}",
                         if (result.input.adminMasukPH) "Rp 0"
                         else CreditCalculator.formatRupiah(result.admin)
                     )
                     DetailLine(
-                        "Angsuran ke-1 (${result.skemaPembayaranSingkat})",
+                        s.resultFirstInstallment(result.skemaPembayaranSingkat),
                         if (result.input.pakaiADDB) "Rp 0 (ADDB)"
                         else CreditCalculator.formatRupiah(result.angsuranBulat)
                     )
                     FormulaBox(
-                        text = "TDP Final Sebelum Pembulatan Khusus:\n${CreditCalculator.formatRupiah(result.details.tdpMurni)}"
+                        text = s.resultTdpBeforeRoundFormula(CreditCalculator.formatRupiah(result.details.tdpMurni))
                     )
                 }
 
@@ -427,7 +445,7 @@ fun ResultScreen(
                                 containerColor = AccentCyan,
                                 contentColor = Color.White
                             ),
-                            contentPadding = PaddingValues(vertical = 14.dp, horizontal = 16.dp),
+                            contentPadding = PaddingValues(vertical = 14.dp, horizontal = 14.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("share_button")
@@ -439,10 +457,12 @@ fun ResultScreen(
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = "BAGIKAN (WA/TEKS)",
+                                text = s.resultShareBtn,
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
 
@@ -454,13 +474,15 @@ fun ResultScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.ContentCopy,
-                                contentDescription = stringResource(R.string.cd_copy),
+                                contentDescription = s.copy,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                text = "Salin",
-                                style = MaterialTheme.typography.labelLarge
+                                text = s.resultCopyShortBtn,
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
@@ -477,7 +499,12 @@ fun ResultScreen(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text("Lihat pratinjau pesan bagikan yang lebih detail")
+                        Text(
+                            text = s.resultPreviewShareBtn,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
 
                     Row(
@@ -490,7 +517,7 @@ fun ResultScreen(
                                     .onSuccess { file -> previewPdfFile = file }
                                     .onFailure { err ->
                                         scope.launch {
-                                            snackbarHostState.showSnackbar(err.message ?: "Gagal membuka PDF")
+                                            snackbarHostState.showSnackbar(err.message ?: s.resultFailedOpenPdf)
                                         }
                                     }
                             },
@@ -499,7 +526,7 @@ fun ResultScreen(
                                 containerColor = MaterialTheme.colorScheme.primary,
                                 contentColor = MaterialTheme.colorScheme.onPrimary
                             ),
-                            contentPadding = PaddingValues(vertical = 14.dp, horizontal = 14.dp),
+                            contentPadding = PaddingValues(vertical = 14.dp, horizontal = 12.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("view_pdf_button")
@@ -511,10 +538,12 @@ fun ResultScreen(
                             )
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                text = "LIHAT PDF",
+                                text = s.resultViewPdfBtn,
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
 
@@ -525,7 +554,7 @@ fun ResultScreen(
                                 containerColor = EmeraldAction,
                                 contentColor = Color.White
                             ),
-                            contentPadding = PaddingValues(vertical = 14.dp, horizontal = 14.dp),
+                            contentPadding = PaddingValues(vertical = 14.dp, horizontal = 12.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("pdf_button")
@@ -537,10 +566,12 @@ fun ResultScreen(
                             )
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                text = "CETAK / PDF",
+                                text = s.resultPrintPdfBtn,
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -560,9 +591,12 @@ fun ResultScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "HALAMAN INPUT",
+                            text = s.resultBackToInputBtn,
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -587,12 +621,14 @@ fun ResultScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "Pratinjau Pesan Bagikan",
+                    text = s.resultShareSheetTitle,
                     style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "Berisi detail lengkap jenis asuransi (${result.keteranganJenisAsuransiSingkat}), skema, DP, angsuran & TDP. Provisi otomatis disembunyikan.",
+                    text = s.resultShareSheetSubtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -628,7 +664,12 @@ fun ResultScreen(
                     ) {
                         Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Salin Teks")
+                        Text(
+                            text = s.resultCopyTextBtn,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                     Button(
                         onClick = {
@@ -641,7 +682,12 @@ fun ResultScreen(
                     ) {
                         Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Bagikan")
+                        Text(
+                            text = s.share,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
@@ -651,12 +697,12 @@ fun ResultScreen(
         PdfViewerDialog(
             initialSource = PdfSource.LocalFile(
                 file = file,
-                title = "Simulasi Kredit - ${result.unitDisplay}"
+                title = s.resultPdfDocTitle(result.unitDisplay)
             ),
             onDismiss = { previewPdfFile = null },
             onPrint = { SimulationPdfExporter.printOrSavePdf(context, result) },
             onShareFile = { pdf ->
-                SimulationPdfExporter.sharePdfFile(context, pdf, "Hasil Simulasi Kredit - ${result.unitDisplay}")
+                SimulationPdfExporter.sharePdfFile(context, pdf, s.resultPdfDocTitle(result.unitDisplay))
             }
         )
     }
@@ -665,6 +711,7 @@ fun ResultScreen(
 @Composable
 private fun HeroSummaryCard(result: CreditSimulationResult) {
     val accent = com.example.ui.theme.LocalAccentColor.current
+    val s = appStrings()
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -687,44 +734,51 @@ private fun HeroSummaryCard(result: CreditSimulationResult) {
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = result.input.paket.label.uppercase(),
+                        text = s.paketLabel(result.input.paket).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White.copy(alpha = 0.78f),
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = result.unitDisplay,
                         style = MaterialTheme.typography.titleLarge,
-                        color = Color.White
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+                Spacer(Modifier.width(8.dp))
                 InsuranceTypeBadge(
                     jenis = result.input.jenisAsuransi,
-                    label = when (result.input.jenisAsuransi) {
-                        JenisAsuransi.ALL_RISK -> "ALL RISK"
-                        JenisAsuransi.TLO -> "TLO"
-                        JenisAsuransi.KOMBINASI -> "KOMBINASI"
-                    },
+                    label = s.jenisAsuransiSimpleLabel(result.input.jenisAsuransi).uppercase(),
                     onDarkSurface = true
                 )
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "Angsuran / Bulan (${result.skemaPembayaranSingkat})",
+                    text = s.resultHeroInstallment(result.skemaPembayaranSingkat),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.8f)
+                    color = Color.White.copy(alpha = 0.8f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = CreditCalculator.formatRupiah(result.angsuranBulat),
                     style = MaterialTheme.typography.displaySmall,
-                    color = Color.White
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "× ${result.tenorDisplayBulan} Bulan  •  Asuransi: ${result.keteranganJenisAsuransiSingkat}",
+                    text = s.resultHeroMonthCount(result.tenorDisplayBulan, s.jenisAsuransiSimpleLabel(result.input.jenisAsuransi)),
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.9f),
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -734,11 +788,16 @@ private fun HeroSummaryCard(result: CreditSimulationResult) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                HeroStat("Total DP (TDP)", CreditCalculator.formatRupiah(result.tdpBulat))
                 HeroStat(
-                    "DP Murni (${CreditCalculator.formatPercent(result.dpPersenAktual)})",
+                    s.resultHeroTdp,
+                    CreditCalculator.formatRupiah(result.tdpBulat),
+                    modifier = Modifier.weight(1f)
+                )
+                HeroStat(
+                    s.resultHeroPureDp(CreditCalculator.formatPercent(result.dpPersenAktual)),
                     CreditCalculator.formatRupiah(result.details.dpMurni),
-                    alignEnd = true
+                    alignEnd = true,
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -746,24 +805,37 @@ private fun HeroSummaryCard(result: CreditSimulationResult) {
 }
 
 @Composable
-private fun HeroStat(label: String, value: String, alignEnd: Boolean = false) {
-    Column(horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start) {
+private fun HeroStat(
+    label: String,
+    value: String,
+    alignEnd: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start
+    ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = Color.White.copy(alpha = 0.78f)
+            color = Color.White.copy(alpha = 0.78f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
         Text(
             text = value,
             style = MaterialTheme.typography.titleMedium,
             color = Color.White,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
 
 @Composable
 private fun SummaryTableCard(result: CreditSimulationResult) {
+    val s = appStrings()
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -773,25 +845,27 @@ private fun SummaryTableCard(result: CreditSimulationResult) {
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = "Hasil Simulasi",
+                text = s.resultTableTitle,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            TableRow("Paket", result.input.paket.label, zebra = false)
-            TableRow("Unit", result.unitDisplay, zebra = true)
-            TableRow("Harga OTR", CreditCalculator.formatRupiah(result.otr), zebra = false)
+            TableRow(s.resultTablePackage, s.paketLabel(result.input.paket), zebra = false)
+            TableRow(s.resultTableUnit, result.unitDisplay, zebra = true)
+            TableRow(s.resultTableOtr, CreditCalculator.formatRupiah(result.otr), zebra = false)
 
             SplitTableRow(
-                label = "DP Murni",
+                label = s.resultTablePureDp,
                 leftText = CreditCalculator.formatPercent(result.dpPersenAktual),
                 rightText = CreditCalculator.formatRupiah(result.details.dpMurni),
                 zebra = true
             )
 
-            TableRow("Tenor", "${result.tenorTahun}th", zebra = false)
+            TableRow(s.resultTableTenor, "${result.tenorTahun}${s.yearShort}", zebra = false)
 
             // Prominent dedicated Insurance Type row
             Row(
@@ -803,38 +877,28 @@ private fun SummaryTableCard(result: CreditSimulationResult) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Jenis Asuransi",
+                    text = s.resultTableInsuranceType,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(0.4f)
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(0.45f)
                 )
-                Column(
-                    modifier = Modifier.weight(0.6f),
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    InsuranceTypeBadge(
-                        jenis = result.input.jenisAsuransi,
-                        label = result.keteranganJenisAsuransiSingkat
-                    )
-                    Text(
-                        text = result.keteranganJenisAsuransi,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.End
-                    )
-                }
+                InsuranceTypeBadge(
+                    jenis = result.input.jenisAsuransi,
+                    label = s.jenisAsuransiSimpleLabel(result.input.jenisAsuransi)
+                )
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             TableRow(
-                label = result.asuransiLabelTabel,
-                value = if (result.isFullAsuPH) "Rp 0 (Masuk PH)" else CreditCalculator.formatRupiah(result.asuransiTampilNominal),
+                label = s.insuranceTableLabel(result.isFullAsuPH, !result.isFullAsuPH && result.input.asuransiMasukPH && result.tenorTahun > 1),
+                value = if (result.isFullAsuPH) s.resultZeroInPh else CreditCalculator.formatRupiah(result.asuransiTampilNominal),
                 zebra = false
             )
 
             SplitTableRow(
-                label = "Provisi",
+                label = s.resultTableProvision,
                 leftText = CreditCalculator.formatPercent(result.provisiPersen),
                 rightText = if (result.input.provisiMasukPH) "" else CreditCalculator.formatRupiah(result.details.nominalProvisi),
                 muted = result.input.provisiMasukPH,
@@ -842,26 +906,26 @@ private fun SummaryTableCard(result: CreditSimulationResult) {
             )
 
             TableRow(
-                label = "Admin",
-                value = if (result.input.adminMasukPH) "Rp 0 (Masuk PH)" else CreditCalculator.formatRupiah(result.admin),
+                label = s.resultTableAdmin,
+                value = if (result.input.adminMasukPH) s.resultZeroInPh else CreditCalculator.formatRupiah(result.admin),
                 zebra = false
             )
 
             TableRow(
-                label = "Bunga Flat/Tahun",
+                label = s.resultTableFlatInterest,
                 value = CreditCalculator.formatPercent(result.bungaTahunanPersen),
                 zebra = true
             )
 
             TableRow(
-                label = "Angsuran/Bulan",
-                value = "${CreditCalculator.formatRupiah(result.angsuranBulat)} x ${result.tenorDisplayBulan} Bulan",
+                label = s.resultTableInstallment,
+                value = s.resultTableInstallmentVal(CreditCalculator.formatRupiah(result.angsuranBulat), result.tenorDisplayBulan),
                 highlight = true,
                 zebra = false
             )
 
             TableRow(
-                label = "TDP",
+                label = s.resultTableTdp,
                 value = CreditCalculator.formatRupiah(result.tdpBulat),
                 highlight = true,
                 zebra = true,
@@ -1026,12 +1090,14 @@ private fun ExpandableBreakdownCard(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 Icon(
                     imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                    contentDescription = stringResource(R.string.cd_expand),
+                    contentDescription = appStrings().expandCollapse,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

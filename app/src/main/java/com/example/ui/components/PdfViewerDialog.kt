@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.ui.i18n.appStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -80,6 +81,7 @@ fun PdfViewerDialog(
     onShareFile: ((File) -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val s = appStrings()
     var activeSource by remember(initialSource) { mutableStateOf(initialSource) }
     var pageIndex by remember(activeSource) { mutableIntStateOf(0) }
     var pageCount by remember(activeSource) { mutableIntStateOf(0) }
@@ -94,7 +96,7 @@ fun PdfViewerDialog(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            activeSource = PdfSource.DocumentUri(uri, "Dokumen PDF")
+            activeSource = PdfSource.DocumentUri(uri, s.pdfDefaultDocName)
         }
     }
 
@@ -117,7 +119,7 @@ fun PdfViewerDialog(
                 val pfd = when (val src = activeSource) {
                     is PdfSource.LocalFile -> ParcelFileDescriptor.open(src.file, ParcelFileDescriptor.MODE_READ_ONLY)
                     is PdfSource.DocumentUri -> context.contentResolver.openFileDescriptor(src.uri, "r")
-                        ?: throw IllegalStateException("Tidak dapat membuka file PDF.")
+                        ?: throw IllegalStateException(s.pdfOpenError)
                 }
                 val renderer = PdfRenderer(pfd)
                 pfd to renderer
@@ -126,11 +128,11 @@ fun PdfViewerDialog(
                 pageCount = pair.second.pageCount
                 pageIndex = 0
                 if (pageCount == 0) {
-                    errorMsg = "Dokumen PDF tidak memiliki halaman."
+                    errorMsg = s.pdfNoPagesError
                     isLoading = false
                 }
             }.onFailure { err ->
-                errorMsg = err.message ?: "Gagal membuka PDF."
+                errorMsg = err.message ?: s.pdfOpenError
                 isLoading = false
             }
         }
@@ -157,7 +159,7 @@ fun PdfViewerDialog(
                 renderedBitmap = bmp
                 isLoading = false
             }.onFailure { err ->
-                errorMsg = err.message ?: "Gagal merender halaman PDF."
+                errorMsg = err.message ?: s.pdfRenderError
                 isLoading = false
             }
         }
@@ -195,8 +197,10 @@ fun PdfViewerDialog(
                             )
                             if (pageCount > 0) {
                                 Text(
-                                    text = "Halaman ${pageIndex + 1} dari $pageCount",
+                                    text = s.pdfPageOf(pageIndex + 1, pageCount),
                                     style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -207,7 +211,7 @@ fun PdfViewerDialog(
                             onClick = onDismiss,
                             modifier = Modifier.testTag("pdf_viewer_close")
                         ) {
-                            Icon(Icons.Rounded.Close, contentDescription = "Tutup PDF viewer")
+                            Icon(Icons.Rounded.Close, contentDescription = s.pdfCloseDesc)
                         }
                     },
                     actions = {
@@ -215,14 +219,14 @@ fun PdfViewerDialog(
                             onClick = { openPdfLauncher.launch(arrayOf("application/pdf")) },
                             modifier = Modifier.testTag("pdf_viewer_open")
                         ) {
-                            Icon(Icons.Rounded.FolderOpen, contentDescription = "Buka file PDF lain")
+                            Icon(Icons.Rounded.FolderOpen, contentDescription = s.pdfPickAnotherBtn)
                         }
                         if (onShareFile != null && activeSource is PdfSource.LocalFile) {
                             IconButton(
                                 onClick = { onShareFile((activeSource as PdfSource.LocalFile).file) },
                                 modifier = Modifier.testTag("pdf_viewer_share")
                             ) {
-                                Icon(Icons.Rounded.Share, contentDescription = "Bagikan PDF")
+                                Icon(Icons.Rounded.Share, contentDescription = s.pdfShareDesc)
                             }
                         }
                         if (onPrint != null && activeSource is PdfSource.LocalFile) {
@@ -230,7 +234,7 @@ fun PdfViewerDialog(
                                 onClick = onPrint,
                                 modifier = Modifier.testTag("pdf_viewer_print")
                             ) {
-                                Icon(Icons.Rounded.Print, contentDescription = "Cetak atau simpan PDF")
+                                Icon(Icons.Rounded.Print, contentDescription = s.pdfPrintOrSaveDesc)
                             }
                         }
                     },
@@ -283,7 +287,7 @@ fun PdfViewerDialog(
                             ) {
                                 Image(
                                     bitmap = renderedBitmap!!.asImageBitmap(),
-                                    contentDescription = "Halaman PDF ${pageIndex + 1}",
+                                    contentDescription = s.pdfPageImageDesc(pageIndex + 1),
                                     contentScale = ContentScale.Fit,
                                     modifier = Modifier.fillMaxSize()
                                 )
@@ -310,7 +314,7 @@ fun PdfViewerDialog(
                             enabled = pageIndex > 0,
                             modifier = Modifier.testTag("pdf_prev_page")
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Halaman sebelumnya")
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = s.pdfPrevPageDesc)
                         }
 
                         Row(
@@ -320,7 +324,9 @@ fun PdfViewerDialog(
                             Text(
                                 text = if (pageCount > 0) "${pageIndex + 1} / $pageCount" else "-",
                                 style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false
                             )
                             if (scale > 1.05f) {
                                 Spacer(Modifier.width(8.dp))
@@ -332,7 +338,7 @@ fun PdfViewerDialog(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.ZoomOutMap,
-                                        contentDescription = "Reset zoom",
+                                        contentDescription = s.pdfResetZoomDesc,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -344,7 +350,7 @@ fun PdfViewerDialog(
                             enabled = pageIndex < pageCount - 1,
                             modifier = Modifier.testTag("pdf_next_page")
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "Halaman berikutnya")
+                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = s.pdfNextPageDesc)
                         }
                     }
                 }

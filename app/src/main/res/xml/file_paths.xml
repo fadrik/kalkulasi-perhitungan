@@ -3,4 +3,10 @@
     <cache-path
         name="pdf_cache"
         path="pdf/" />
+    <cache-path
+        name="scanner_temp"
+        path="scanner_temp/" />
+    <files-path
+        name="scanner_saved"
+        path="scanner/saved/" />
 </paths>

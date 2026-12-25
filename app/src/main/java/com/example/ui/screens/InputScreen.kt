@@ -53,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.model.JenisAsuransi
@@ -67,6 +68,7 @@ import com.example.ui.components.DecimalTextField
 import com.example.ui.components.OptionCheckboxRow
 import com.example.ui.components.RupiahTextField
 import com.example.ui.components.SectionCard
+import com.example.ui.i18n.appStrings
 
 private val TENOR_OPTIONS = listOf(12, 24, 36, 48, 60, 72, 84)
 
@@ -102,6 +104,7 @@ fun InputScreen(
     modifier: Modifier = Modifier
 ) {
     val input = uiState.input
+    val s = appStrings()
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -112,14 +115,18 @@ fun InputScreen(
                 title = {
                     Column {
                         Text(
-                            text = "Simulasi Kredit",
+                            text = s.creditTitle,
                             style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Hitung angsuran & TDP kredit kendaraan",
+                            text = s.creditSubtitle,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 },
@@ -130,7 +137,7 @@ fun InputScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
-                            contentDescription = stringResource(R.string.cd_reset),
+                            contentDescription = s.reset,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -140,7 +147,7 @@ fun InputScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Settings,
-                            contentDescription = "Pengaturan & Info",
+                            contentDescription = s.settingsAndInfo,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -185,9 +192,12 @@ fun InputScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "HITUNG SIMULASI",
+                            text = s.calculateSimulationBtn,
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -224,7 +234,7 @@ fun InputScreen(
                         ) {
                             VehicleAndPackageSection(
                                 input = input,
-                                otrError = uiState.otrError,
+                                otrError = uiState.otrError?.let(s::translateValidationError),
                                 onPaketChange = onPaketChange,
                                 onWilayahChange = onWilayahChange,
                                 onKategoriChange = onKategoriChange,
@@ -240,7 +250,7 @@ fun InputScreen(
                         ) {
                             FinancingTermsSection(
                                 input = input,
-                                targetError = uiState.targetError,
+                                targetError = uiState.targetError?.let(s::translateValidationError),
                                 onBungaChange = onBungaChange,
                                 onProvisiChange = onProvisiChange,
                                 onAdminChange = onAdminChange,
@@ -256,7 +266,7 @@ fun InputScreen(
                 } else {
                     VehicleAndPackageSection(
                         input = input,
-                        otrError = uiState.otrError,
+                        otrError = uiState.otrError?.let(s::translateValidationError),
                         onPaketChange = onPaketChange,
                         onWilayahChange = onWilayahChange,
                         onKategoriChange = onKategoriChange,
@@ -268,7 +278,7 @@ fun InputScreen(
 
                     FinancingTermsSection(
                         input = input,
-                        targetError = uiState.targetError,
+                        targetError = uiState.targetError?.let(s::translateValidationError),
                         onBungaChange = onBungaChange,
                         onProvisiChange = onProvisiChange,
                         onAdminChange = onAdminChange,
@@ -283,8 +293,8 @@ fun InputScreen(
 
                 // Pengaturan Biaya Masuk PH
                 SectionCard(
-                    title = "Pengaturan Biaya Masuk PH",
-                    subtitle = "Atur komponen yang dikapitalisasi ke Pokok Hutang",
+                    title = s.phSectionTitle,
+                    subtitle = s.phSectionSubtitle,
                     icon = Icons.Rounded.Tune
                 ) {
                     if (input.isFullAsuPH) {
@@ -304,7 +314,7 @@ fun InputScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = "Paket C (PC): seluruh premi asuransi, TJH & asuransi lain otomatis masuk Pokok Hutang.",
+                                text = s.packageCNotice,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer
                             )
@@ -312,31 +322,31 @@ fun InputScreen(
                     }
 
                     OptionCheckboxRow(
-                        label = "Admin masuk Pokok Hutang",
+                        label = s.adminPhLabel,
                         checked = input.adminMasukPH,
                         enabled = input.isAdminPhEnabled,
-                        helperText = if (input.isAdminPhEnabled) "Tersedia untuk Paket C" else "Hanya aktif pada Paket C",
+                        helperText = if (input.isAdminPhEnabled) s.adminPhEnabledHelper else s.adminPhDisabledHelper,
                         onCheckedChange = onAdminMasukPhChange,
                         testTag = "checkbox_admin_ph"
                     )
                     OptionCheckboxRow(
-                        label = "Provisi masuk Pokok Hutang",
+                        label = s.provisiPhLabel,
                         checked = input.provisiMasukPH,
                         onCheckedChange = onProvisiMasukPhChange,
                         testTag = "checkbox_provisi_ph"
                     )
                     OptionCheckboxRow(
-                        label = "Asuransi masuk Pokok Hutang",
+                        label = s.asuransiPhLabel,
                         checked = input.asuransiMasukPH,
-                        helperText = if (input.isFullAsuPH) "Otomatis full semua tahun (Paket C PC)" else "Tahun 2 s/d akhir tenor masuk PH",
+                        helperText = if (input.isFullAsuPH) s.asuransiPhFullHelper else s.asuransiPhPartialHelper,
                         onCheckedChange = onAsuransiMasukPhChange,
                         testTag = "checkbox_asuransi_ph"
                     )
                     OptionCheckboxRow(
-                        label = "ADDB (Angsuran Dibayar Di Belakang)",
+                        label = s.addbLabel,
                         checked = input.pakaiADDB,
                         enabled = input.isAddbEnabled,
-                        helperText = if (input.isAddbEnabled) "Aktifkan bila angsuran ke-1 tidak masuk TDP" else "Nonaktif untuk Smartcash 12 bulan",
+                        helperText = if (input.isAddbEnabled) s.addbEnabledHelper else s.addbDisabledHelper,
                         onCheckedChange = onPakaiAddbChange,
                         testTag = "checkbox_addb"
                     )
@@ -360,34 +370,35 @@ private fun VehicleAndPackageSection(
     onTenorChange: (Int) -> Unit,
     onJenisAsuransiChange: (JenisAsuransi) -> Unit
 ) {
+    val s = appStrings()
     SectionCard(
-        title = "Paket & Kendaraan",
-        subtitle = "Data unit, wilayah, dan tenor kredit",
+        title = s.vehicleSectionTitle,
+        subtitle = s.vehicleSectionSubtitle,
         icon = Icons.Rounded.DirectionsCar
     ) {
         AppDropdownField(
-            label = "Paket Kredit",
+            label = s.packageLabel,
             selectedValue = input.paket,
             options = PaketKredit.entries,
-            optionLabel = { it.label },
+            optionLabel = { s.paketLabel(it) },
             onOptionSelected = onPaketChange,
             testTag = "dropdown_paket"
         )
 
         AppDropdownField(
-            label = "Wilayah",
+            label = s.regionLabel,
             selectedValue = input.wilayah,
             options = Wilayah.entries,
-            optionLabel = { it.label },
+            optionLabel = { s.wilayahLabel(it) },
             onOptionSelected = onWilayahChange,
             testTag = "dropdown_wilayah"
         )
 
         AppDropdownField(
-            label = "Kategori Kendaraan",
+            label = s.vehicleCategoryLabel,
             selectedValue = input.kategori,
             options = KategoriKendaraan.entries,
-            optionLabel = { it.label },
+            optionLabel = { s.kategoriLabel(it) },
             onOptionSelected = onKategoriChange,
             testTag = "dropdown_kategori"
         )
@@ -395,8 +406,20 @@ private fun VehicleAndPackageSection(
         OutlinedTextField(
             value = input.namaUnit,
             onValueChange = onNamaUnitChange,
-            label = { Text("Nama Unit (Opsional)") },
-            placeholder = { Text("Contoh: Pajero Sport") },
+            label = {
+                Text(
+                    text = s.unitNameLabel,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            },
+            placeholder = {
+                Text(
+                    text = s.unitNamePlaceholder,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            },
             singleLine = true,
             shape = MaterialTheme.shapes.medium,
             colors = OutlinedTextFieldDefaults.colors(
@@ -410,28 +433,28 @@ private fun VehicleAndPackageSection(
         )
 
         RupiahTextField(
-            label = "Harga OTR",
+            label = s.otrPriceLabel,
             value = input.otrText,
             onValueChange = onOtrChange,
-            placeholder = "Masukkan Harga",
+            placeholder = s.otrPricePlaceholder,
             errorText = otrError,
             testTag = "input_otr"
         )
 
         AppDropdownField(
-            label = "Tenor",
+            label = s.tenorLabel,
             selectedValue = input.tenorBulan,
             options = TENOR_OPTIONS,
-            optionLabel = { "$it Bulan (${it / 12} Tahun)" },
+            optionLabel = { "$it ${s.monthsLabel} (${it / 12} ${s.yearsLabel})" },
             onOptionSelected = onTenorChange,
             testTag = "dropdown_tenor"
         )
 
         AppDropdownField(
-            label = "Jenis Asuransi",
+            label = s.insuranceTypeLabel,
             selectedValue = input.jenisAsuransi,
             options = JenisAsuransi.entries,
-            optionLabel = { it.label },
+            optionLabel = { s.jenisAsuransiDropdownLabel(it) },
             onOptionSelected = onJenisAsuransiChange,
             testTag = "dropdown_asuransi"
         )
@@ -453,9 +476,10 @@ private fun FinancingTermsSection(
     onTdpTargetChange: (String) -> Unit,
     onAngsuranTargetChange: (String) -> Unit
 ) {
+    val s = appStrings()
     SectionCard(
-        title = "Pembiayaan & Opsi Hitung",
-        subtitle = "Bunga, biaya tambahan, dan target perhitungan",
+        title = s.financingSectionTitle,
+        subtitle = s.financingSectionSubtitle,
         icon = Icons.Rounded.Payments
     ) {
         Row(
@@ -463,7 +487,7 @@ private fun FinancingTermsSection(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             DecimalTextField(
-                label = "Bunga",
+                label = s.interestLabel,
                 value = input.bungaText,
                 onValueChange = onBungaChange,
                 placeholder = "3.5",
@@ -471,7 +495,7 @@ private fun FinancingTermsSection(
                 testTag = "input_bunga"
             )
             DecimalTextField(
-                label = "Provisi",
+                label = s.provisionLabel,
                 value = input.provisiText,
                 onValueChange = onProvisiChange,
                 placeholder = "1.5",
@@ -481,23 +505,23 @@ private fun FinancingTermsSection(
         }
 
         RupiahTextField(
-            label = "Biaya Admin",
+            label = s.adminFeeLabel,
             value = input.adminText,
             onValueChange = onAdminChange,
             testTag = "input_admin"
         )
 
         AppDropdownField(
-            label = "TJH (Tanggung Jawab Hukum)",
+            label = s.tjhLabel,
             selectedValue = input.tjhOption,
             options = TjhOption.entries,
-            optionLabel = { it.label },
+            optionLabel = { s.tjhLabel(it) },
             onOptionSelected = onTjhChange,
             testTag = "dropdown_tjh"
         )
 
         RupiahTextField(
-            label = "Asuransi Lain (per Tahun)",
+            label = s.otherInsuranceLabel,
             value = input.asuransiLainText,
             onValueChange = onAsuransiLainChange,
             testTag = "input_asuransi_lain"
@@ -505,9 +529,11 @@ private fun FinancingTermsSection(
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = "Opsi Perhitungan",
+                text = s.calculationMethodLabel,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             SingleChoiceSegmentedButtonRow(
                 modifier = Modifier.fillMaxWidth()
@@ -523,9 +549,11 @@ private fun FinancingTermsSection(
                         modifier = Modifier.testTag("metode_${metode.name.lowercase()}")
                     ) {
                         Text(
-                            text = metode.label,
+                            text = s.metodeLabel(metode),
                             style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -534,25 +562,25 @@ private fun FinancingTermsSection(
 
         when (input.metode) {
             MetodePerhitungan.PERSEN -> DecimalTextField(
-                label = "DP (%)",
+                label = s.dpPercentLabel,
                 value = input.dpPersenText,
                 onValueChange = onDpPersenChange,
                 placeholder = "20",
                 testTag = "input_dp_persen"
             )
             MetodePerhitungan.TDP -> RupiahTextField(
-                label = "Target TDP (Rp)",
+                label = s.targetTdpLabel,
                 value = input.tdpTargetText,
                 onValueChange = onTdpTargetChange,
-                placeholder = "Masukkan target TDP",
+                placeholder = s.targetTdpPlaceholder,
                 errorText = targetError,
                 testTag = "input_tdp_target"
             )
             MetodePerhitungan.ANGSURAN -> RupiahTextField(
-                label = "Target Angsuran (Rp)",
+                label = s.targetInstallmentLabel,
                 value = input.angsuranTargetText,
                 onValueChange = onAngsuranTargetChange,
-                placeholder = "Masukkan target angsuran",
+                placeholder = s.targetInstallmentPlaceholder,
                 errorText = targetError,
                 testTag = "input_angsuran_target"
             )

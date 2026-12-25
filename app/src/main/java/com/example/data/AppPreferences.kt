@@ -13,6 +13,7 @@ import com.example.model.MetodePerhitungan
 import com.example.model.PaketKredit
 import com.example.model.TjhOption
 import com.example.model.Wilayah
+import com.example.ui.i18n.AppLanguage
 import com.example.ui.theme.AppAccentColor
 import com.example.ui.theme.ThemeMode
 
@@ -46,6 +47,15 @@ class AppPreferences(context: Context) {
 
     fun saveLastTab(tabName: String) {
         prefs.edit().putString(KEY_LAST_TAB, tabName).apply()
+    }
+
+    fun loadLanguage(): AppLanguage {
+        val code = prefs.getString(KEY_LANGUAGE, AppLanguage.INDONESIAN.code)
+        return AppLanguage.entries.firstOrNull { it.code == code } ?: AppLanguage.INDONESIAN
+    }
+
+    fun saveLanguage(language: AppLanguage) {
+        prefs.edit().putString(KEY_LANGUAGE, language.code).apply()
     }
 
     // --- Credit Simulation ---
@@ -204,6 +214,7 @@ class AppPreferences(context: Context) {
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_ACCENT_COLOR = "accent_color"
         private const val KEY_LAST_TAB = "last_tab"
+        private const val KEY_LANGUAGE = "app_language"
 
         private const val KEY_CR_PAKET = "cr_paket"
         private const val KEY_CR_WILAYAH = "cr_wilayah"

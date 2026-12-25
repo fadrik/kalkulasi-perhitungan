@@ -34,13 +34,15 @@ class CreditCalculatorTest {
         )
 
         val result = CreditCalculator.calculate(input).getOrThrow()
-        assertEquals("All Risk / Comprehensive (3 Thn)", result.keteranganJenisAsuransi)
-        assertEquals("ALL RISK (3 Thn)", result.keteranganJenisAsuransiSingkat)
+        assertEquals("All Risk", result.keteranganJenisAsuransi)
+        assertEquals("ALL RISK", result.keteranganJenisAsuransiSingkat)
         assertEquals(35, result.tenorDisplayBulan)
-        assertTrue(result.shareText.contains("All Risk / Comprehensive (3 Thn)"))
+        assertTrue(result.shareText.contains("*Tenor* : 3th"))
+        assertTrue(result.shareText.contains("*Jenis Asuransi* : All Risk"))
         assertTrue(result.shareText.contains("Pajero Sport Dakar"))
         assertTrue(result.shareText.contains("TJH"))
         assertFalse("Share text must exclude Provisi", result.shareText.contains("Provisi", ignoreCase = true))
+        assertFalse(result.shareText.contains("RINGKASAN ASURANSI"))
     }
 
     @Test
@@ -62,11 +64,12 @@ class CreditCalculatorTest {
         )
 
         val result = CreditCalculator.calculate(input).getOrThrow()
-        assertEquals("TLO / Total Loss Only (2 Thn)", result.keteranganJenisAsuransi)
-        assertEquals("TLO (2 Thn)", result.keteranganJenisAsuransiSingkat)
+        assertEquals("TLO", result.keteranganJenisAsuransi)
+        assertEquals("TLO", result.keteranganJenisAsuransiSingkat)
         assertEquals(24, result.tenorDisplayBulan)
-        assertTrue(result.shareText.contains("TLO / Total Loss Only (2 Thn)"))
-        assertTrue(result.shareText.contains("ADDB"))
+        assertTrue(result.shareText.contains("*Tenor* : 2th"))
+        assertTrue(result.shareText.contains("*Jenis Asuransi* : TLO"))
+        assertTrue(result.shareText.contains("x 24 Bulan"))
     }
 
     @Test
@@ -91,10 +94,11 @@ class CreditCalculatorTest {
         assertEquals(4, result.rincianAsuransi.size)
         assertEquals(JenisAsuransi.ALL_RISK, result.rincianAsuransi[0].tipe)
         assertEquals(JenisAsuransi.TLO, result.rincianAsuransi[1].tipe)
-        assertEquals("Kombinasi (1 Thn All Risk + 3 Thn TLO)", result.keteranganJenisAsuransi)
-        assertTrue(result.shareText.contains("Thn 1: All Risk"))
-        assertTrue(result.shareText.contains("Thn 2: TLO"))
-        assertTrue(result.shareText.contains("Masuk Pokok Hutang"))
+        assertEquals("Kombinasi", result.keteranganJenisAsuransi)
+        assertEquals("KOMBINASI", result.keteranganJenisAsuransiSingkat)
+        assertTrue(result.shareText.contains("*Tenor* : 4th"))
+        assertTrue(result.shareText.contains("*Jenis Asuransi* : Kombinasi"))
+        assertTrue(result.shareText.contains("Rp 0 (Masuk PH)"))
     }
 
     @Test

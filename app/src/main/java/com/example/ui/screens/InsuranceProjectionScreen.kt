@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.domain.CreditCalculator
@@ -65,6 +66,7 @@ import com.example.ui.components.AppDropdownField
 import com.example.ui.components.InsuranceTypeBadge
 import com.example.ui.components.RupiahTextField
 import com.example.ui.components.SectionCard
+import com.example.ui.i18n.appStrings
 import com.example.ui.theme.AccentCyan
 import com.example.ui.theme.AmberTlo
 
@@ -86,6 +88,7 @@ fun InsuranceProjectionScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val s = appStrings()
     val input = uiState.input
     val result = uiState.result
 
@@ -98,14 +101,18 @@ fun InsuranceProjectionScreen(
                 title = {
                     Column {
                         Text(
-                            text = "Asuransi Pro",
+                            text = s.insuranceTitle,
                             style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Proyeksi detail wilayah & tenor 8 tahun",
+                            text = s.insuranceSubtitle,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 },
@@ -116,17 +123,17 @@ fun InsuranceProjectionScreen(
                                 val text = InsuranceProjectionCalculator.buildShareText(result)
                                 val sendIntent = Intent(Intent.ACTION_SEND).apply {
                                     action = Intent.ACTION_SEND
-                                    putExtra(Intent.EXTRA_SUBJECT, "Proyeksi Asuransi ${result.tenorTahun} Tahun")
+                                    putExtra(Intent.EXTRA_SUBJECT, s.insuranceShareSubject(result.tenorTahun))
                                     putExtra(Intent.EXTRA_TEXT, text)
                                     type = "text/plain"
                                 }
-                                context.startActivity(Intent.createChooser(sendIntent, "Bagikan Proyeksi Asuransi"))
+                                context.startActivity(Intent.createChooser(sendIntent, s.insuranceShareChooser))
                             },
                             modifier = Modifier.testTag("insurance_share_button")
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Share,
-                                contentDescription = stringResource(R.string.cd_share),
+                                contentDescription = s.share,
                                 tint = AccentCyan
                             )
                         }
@@ -137,7 +144,7 @@ fun InsuranceProjectionScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
-                            contentDescription = stringResource(R.string.cd_reset),
+                            contentDescription = s.reset,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -147,7 +154,7 @@ fun InsuranceProjectionScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Settings,
-                            contentDescription = "Pengaturan & Info",
+                            contentDescription = s.settingsAndInfo,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -174,50 +181,50 @@ fun InsuranceProjectionScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 SectionCard(
-                    title = "Parameter Proyeksi",
-                    subtitle = "Bandingkan tarif All Risk vs TLO hingga 8 tahun",
+                    title = s.insuranceCardTitle,
+                    subtitle = s.insuranceCardSubtitle,
                     icon = Icons.Rounded.Shield
                 ) {
                     AppDropdownField(
-                        label = "Jenis Kendaraan",
+                        label = s.insuranceVehicleTypeLabel,
                         selectedValue = input.kategori,
                         options = KategoriKendaraan.entries,
-                        optionLabel = { it.label },
+                        optionLabel = { s.kategoriLabel(it) },
                         onOptionSelected = onKategoriChange,
                         testTag = "ins_dropdown_kategori"
                     )
 
                     AppDropdownField(
-                        label = "Wilayah",
+                        label = s.regionLabel,
                         selectedValue = input.wilayah,
                         options = Wilayah.entries,
-                        optionLabel = { it.label },
+                        optionLabel = { s.wilayahLabel(it) },
                         onOptionSelected = onWilayahChange,
                         testTag = "ins_dropdown_wilayah"
                     )
 
                     RupiahTextField(
-                        label = "Harga OTR",
+                        label = s.otrPriceLabel,
                         value = input.otrText,
                         onValueChange = onOtrChange,
-                        placeholder = "Contoh: 250.000.000",
-                        errorText = uiState.otrError,
+                        placeholder = s.insuranceOtrPlaceholder,
+                        errorText = uiState.otrError?.let(s::translateValidationError),
                         testTag = "ins_input_otr"
                     )
 
                     RupiahTextField(
-                        label = "TJH Pihak ke-3",
+                        label = s.insuranceTjhLabel,
                         value = input.tjhText,
                         onValueChange = onTjhChange,
-                        placeholder = "Contoh: 10.000.000",
+                        placeholder = s.insuranceTjhPlaceholder,
                         testTag = "ins_input_tjh"
                     )
 
                     AppDropdownField(
-                        label = "Tenor",
+                        label = s.tenorLabel,
                         selectedValue = input.tenorTahun,
                         options = TENOR_YEARS,
-                        optionLabel = { "$it Tahun" },
+                        optionLabel = { "$it ${s.yearsLabel}" },
                         onOptionSelected = onTenorChange,
                         testTag = "ins_dropdown_tenor"
                     )
@@ -243,9 +250,12 @@ fun InsuranceProjectionScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "HITUNG PROYEKSI",
+                            text = s.insuranceCalculateBtn,
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -263,13 +273,13 @@ fun InsuranceProjectionScreen(
                             ) {
                                 val accent = com.example.ui.theme.LocalAccentColor.current
                                 TotalProjectionCard(
-                                    label = "Total All Risk (${result.tenorTahun} Thn)",
+                                    label = s.insuranceTotalAllRisk(result.tenorTahun),
                                     value = CreditCalculator.formatRupiah(result.totalAllRisk),
                                     colors = listOf(accent.primaryLight, accent.primaryLightEnd),
                                     modifier = Modifier.weight(1f)
                                 )
                                 TotalProjectionCard(
-                                    label = "Total TLO (${result.tenorTahun} Thn)",
+                                    label = s.insuranceTotalTlo(result.tenorTahun),
                                     value = CreditCalculator.formatRupiah(result.totalTlo),
                                     colors = listOf(AmberTlo, Color(0xFFB45309)),
                                     modifier = Modifier.weight(1f)
@@ -312,14 +322,18 @@ private fun TotalProjectionCard(
                 text = label.uppercase(),
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.White.copy(alpha = 0.85f),
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleMedium,
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -330,6 +344,7 @@ private fun YearProjectionCard(
     item: InsuranceYearProjection,
     hasTjh: Boolean
 ) {
+    val s = appStrings()
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -349,25 +364,31 @@ private fun YearProjectionCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Tahun ke-${item.tahunKe}",
+                    text = s.insuranceYearHeading(item.tahunKe),
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
+                Spacer(Modifier.width(8.dp))
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer,
                     shape = MaterialTheme.shapes.small
                 ) {
                     Text(
-                        text = "Pertanggungan ${item.nilaiPertanggunganPersen}%",
+                        text = s.insuranceCoverageBadge(item.nilaiPertanggunganPersen),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
             }
 
-            ProjectionDataRow("Harga Pasar Unit", CreditCalculator.formatRupiah(item.hargaPasarUnit))
+            ProjectionDataRow(s.insuranceMarketValueLabel, CreditCalculator.formatRupiah(item.hargaPasarUnit))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -376,21 +397,26 @@ private fun YearProjectionCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
                     InsuranceTypeBadge(jenis = JenisAsuransi.ALL_RISK, label = "ALL RISK")
                     Text(
                         text = if (hasTjh) "(+TJH) ${CreditCalculator.formatPercent(item.rateAllRisk * 100)}"
                         else CreditCalculator.formatPercent(item.rateAllRisk * 100),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+                Spacer(Modifier.width(8.dp))
                 Text(
                     text = CreditCalculator.formatRupiah(item.premiAllRisk),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1
                 )
             }
 
@@ -401,27 +427,32 @@ private fun YearProjectionCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
                     InsuranceTypeBadge(jenis = JenisAsuransi.TLO, label = "TLO")
                     Text(
                         text = if (hasTjh) "(+TJH) ${CreditCalculator.formatPercent(item.rateTlo * 100)}"
                         else CreditCalculator.formatPercent(item.rateTlo * 100),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+                Spacer(Modifier.width(8.dp))
                 Text(
                     text = CreditCalculator.formatRupiah(item.premiTlo),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1
                 )
             }
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             ProjectionDataRow(
-                label = "Selisih Premi",
+                label = s.insurancePremiumDiffLabel,
                 value = CreditCalculator.formatRupiah(item.selisihPremi),
                 highlight = true
             )
@@ -443,13 +474,18 @@ private fun ProjectionDataRow(
         Text(
             text = label,
             style = if (highlight) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
-            color = if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+            color = if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
         )
+        Spacer(Modifier.width(8.dp))
         Text(
             text = value,
             style = if (highlight) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold,
-            color = if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+            color = if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1
         )
     }
 }

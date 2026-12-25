@@ -68,6 +68,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.domain.ConversionMode
@@ -76,6 +77,7 @@ import com.example.domain.InterestConverter
 import com.example.ui.InterestConverterUiState
 import com.example.ui.components.DecimalTextField
 import com.example.ui.components.SectionCard
+import com.example.ui.i18n.appStrings
 import com.example.ui.theme.JetBrainsMonoFamily
 import kotlinx.coroutines.launch
 
@@ -97,6 +99,7 @@ fun InterestConverterScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val s = appStrings()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val input = uiState.input
@@ -112,14 +115,18 @@ fun InterestConverterScreen(
                 title = {
                     Column {
                         Text(
-                            text = "Konversi Bunga",
+                            text = s.interestTitle,
                             style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Ubah suku bunga Flat ↔ Efektif",
+                            text = s.interestSubtitle,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 },
@@ -130,7 +137,7 @@ fun InterestConverterScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
-                            contentDescription = stringResource(R.string.cd_reset),
+                            contentDescription = s.reset,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -140,7 +147,7 @@ fun InterestConverterScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Settings,
-                            contentDescription = "Pengaturan & Info",
+                            contentDescription = s.settingsAndInfo,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -167,15 +174,17 @@ fun InterestConverterScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 SectionCard(
-                    title = "Konversi Bunga Kredit",
-                    subtitle = "Metode Newton-Raphson presisi 4 desimal",
+                    title = s.interestCardTitle,
+                    subtitle = s.interestCardSubtitle,
                     icon = Icons.Rounded.Percent
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = "Jenis Perhitungan",
+                            text = s.interestModeLabel,
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                             ConversionMode.entries.forEachIndexed { index, mode ->
@@ -188,7 +197,12 @@ fun InterestConverterScreen(
                                     ),
                                     modifier = Modifier.testTag("interest_mode_${mode.name.lowercase()}")
                                 ) {
-                                    Text(mode.label, maxLines = 1)
+                                    Text(
+                                        text = s.conversionModeLabel(mode),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
                         }
@@ -196,9 +210,11 @@ fun InterestConverterScreen(
 
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = "Tipe Angsuran",
+                            text = s.interestTimingLabel,
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                             InstallmentTiming.entries.forEachIndexed { index, timing ->
@@ -211,7 +227,12 @@ fun InterestConverterScreen(
                                     ),
                                     modifier = Modifier.testTag("interest_timing_${timing.name.lowercase()}")
                                 ) {
-                                    Text(timing.label, maxLines = 1)
+                                    Text(
+                                        text = s.installmentTimingLabel(timing),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
                         }
@@ -222,7 +243,7 @@ fun InterestConverterScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         DecimalTextField(
-                            label = "Bunga (%)",
+                            label = s.interestRateLabel,
                             value = input.rateText,
                             onValueChange = onRateChange,
                             placeholder = "10.5",
@@ -232,7 +253,13 @@ fun InterestConverterScreen(
                         OutlinedTextField(
                             value = input.tenorBulanText,
                             onValueChange = onTenorChange,
-                            label = { Text("Tenor (Bulan)") },
+                            label = {
+                                Text(
+                                    text = s.interestTenorLabel,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
                             placeholder = { Text("12") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -258,7 +285,7 @@ fun InterestConverterScreen(
                             FilterChip(
                                 selected = input.tenorBulanText == months.toString(),
                                 onClick = { onTenorChange(months.toString()) },
-                                label = { Text("${months} Bln") }
+                                label = { Text("$months ${s.monthShort}", maxLines = 1, softWrap = false) }
                             )
                         }
                     }
@@ -270,7 +297,7 @@ fun InterestConverterScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = uiState.errorMessage,
+                                text = s.translateValidationError(uiState.errorMessage),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onErrorContainer,
                                 fontWeight = FontWeight.Medium,
@@ -298,9 +325,12 @@ fun InterestConverterScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "HITUNG KONVERSI",
+                            text = s.interestCalculateBtn,
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -327,48 +357,65 @@ fun InterestConverterScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
+                                    val outLabel = if (result.mode == ConversionMode.FLAT_TO_EFF) s.interestEffAnnual else s.interestFlatAnnual
+                                    val inLabel = if (result.mode == ConversionMode.FLAT_TO_EFF) s.interestFlatAnnual else s.interestEffAnnual
                                     Text(
-                                        text = result.outputLabel.uppercase(),
+                                        text = outLabel.uppercase(),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = Color.White.copy(alpha = 0.82f),
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = InterestConverter.formatRate4(result.outputRateAnnual),
                                         style = MaterialTheme.typography.displaySmall.copy(
                                             fontFamily = JetBrainsMonoFamily
                                         ),
-                                        color = Color.White
+                                        color = Color.White,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     HorizontalDivider(color = Color.White.copy(alpha = 0.22f))
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        Column {
+                                        Column(modifier = Modifier.weight(1f)) {
                                             Text(
-                                                text = result.inputLabel,
+                                                text = inLabel,
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = Color.White.copy(alpha = 0.78f)
+                                                color = Color.White.copy(alpha = 0.78f),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
                                                 text = InterestConverter.formatRate4(result.inputRateAnnual),
                                                 style = MaterialTheme.typography.titleSmall,
                                                 color = Color.White,
-                                                fontWeight = FontWeight.Bold
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
-                                        Column(horizontalAlignment = Alignment.End) {
+                                        Column(
+                                            horizontalAlignment = Alignment.End,
+                                            modifier = Modifier.weight(1f)
+                                        ) {
                                             Text(
-                                                text = "Skema & Tenor",
+                                                text = s.interestSchemeTenorLabel,
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = Color.White.copy(alpha = 0.78f)
+                                                color = Color.White.copy(alpha = 0.78f),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
-                                                text = "${result.timing.shortLabel}  •  ${result.tenorBulan} Bulan",
+                                                text = "${result.timing.shortLabel}  •  ${result.tenorBulan} ${s.monthsLabel}",
                                                 style = MaterialTheme.typography.titleSmall,
                                                 color = Color.White,
-                                                fontWeight = FontWeight.Bold
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
                                     }
@@ -392,18 +439,25 @@ fun InterestConverterScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Balik Arah")
+                                    Text(
+                                        text = s.interestSwapBtn,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
 
                                 OutlinedButton(
                                     onClick = {
-                                        val copyText = "${result.mode.label} (${result.timing.shortLabel}, ${result.tenorBulan} Bln)\n" +
-                                            "${result.inputLabel}: ${InterestConverter.formatRate4(result.inputRateAnnual)}\n" +
-                                            "${result.outputLabel}: ${InterestConverter.formatRate4(result.outputRateAnnual)}"
+                                        val outLabel = if (result.mode == ConversionMode.FLAT_TO_EFF) s.interestEffAnnual else s.interestFlatAnnual
+                                        val inLabel = if (result.mode == ConversionMode.FLAT_TO_EFF) s.interestFlatAnnual else s.interestEffAnnual
+                                        val copyText = "${s.conversionModeLabel(result.mode)} (${result.timing.shortLabel}, ${result.tenorBulan} ${s.monthShort})\n" +
+                                            "$inLabel: ${InterestConverter.formatRate4(result.inputRateAnnual)}\n" +
+                                            "$outLabel: ${InterestConverter.formatRate4(result.outputRateAnnual)}"
                                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                        clipboard?.setPrimaryClip(ClipData.newPlainText("Konversi Bunga", copyText))
+                                        clipboard?.setPrimaryClip(ClipData.newPlainText(s.interestTitle, copyText))
                                         scope.launch {
-                                            snackbarHostState.showSnackbar("Hasil konversi berhasil disalin")
+                                            snackbarHostState.showSnackbar(s.interestCopiedMsg)
                                         }
                                     },
                                     shape = MaterialTheme.shapes.medium,
@@ -413,11 +467,16 @@ fun InterestConverterScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.ContentCopy,
-                                        contentDescription = stringResource(R.string.cd_copy),
+                                        contentDescription = s.copy,
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Salin Hasil")
+                                    Text(
+                                        text = s.interestCopyResultBtn,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
                         }

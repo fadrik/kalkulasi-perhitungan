@@ -14,13 +14,11 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -36,9 +34,10 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.ZoomOutMap
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -71,6 +70,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.ui.i18n.appStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -84,6 +84,7 @@ fun PdfViewerScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val s = appStrings()
     var pageIndex by remember(selectedUri) { mutableIntStateOf(0) }
     var pageCount by remember(selectedUri) { mutableIntStateOf(0) }
     var renderedBitmap by remember(selectedUri, pageIndex) { mutableStateOf<Bitmap?>(null) }
@@ -107,7 +108,7 @@ fun PdfViewerScreen(
         }
     }
 
-    val documentName = remember(selectedUri) {
+    val documentName = remember(selectedUri, s.pdfDefaultDocName) {
         if (selectedUri == null) {
             null
         } else {
@@ -116,7 +117,7 @@ fun PdfViewerScreen(
                     val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                     if (cursor.moveToFirst() && nameIndex >= 0) cursor.getString(nameIndex) else null
                 }
-            }.getOrNull() ?: "Dokumen PDF"
+            }.getOrNull() ?: s.pdfDefaultDocName
         }
     }
 
@@ -144,7 +145,7 @@ fun PdfViewerScreen(
         withContext(Dispatchers.IO) {
             runCatching {
                 val pfd = context.contentResolver.openFileDescriptor(selectedUri, "r")
-                    ?: throw IllegalStateException("Tidak dapat membuka file PDF.")
+                    ?: throw IllegalStateException(s.pdfOpenError)
                 val renderer = PdfRenderer(pfd)
                 pfd to renderer
             }.onSuccess { pair ->
@@ -152,11 +153,11 @@ fun PdfViewerScreen(
                 pageCount = pair.second.pageCount
                 pageIndex = 0
                 if (pageCount == 0) {
-                    errorMsg = "Dokumen PDF tidak memiliki halaman."
+                    errorMsg = s.pdfNoPagesError
                     isLoading = false
                 }
             }.onFailure { err ->
-                errorMsg = err.message ?: "Gagal membuka file PDF."
+                errorMsg = err.message ?: s.pdfOpenError
                 isLoading = false
             }
         }
@@ -183,7 +184,7 @@ fun PdfViewerScreen(
                 renderedBitmap = bmp
                 isLoading = false
             }.onFailure { err ->
-                errorMsg = err.message ?: "Gagal menampilkan halaman PDF."
+                errorMsg = err.message ?: s.pdfRenderError
                 isLoading = false
             }
         }
@@ -198,7 +199,7 @@ fun PdfViewerScreen(
                 title = {
                     Column {
                         Text(
-                            text = documentName ?: "PDF Viewer",
+                            text = documentName ?: s.pdfViewerTitle,
                             style = MaterialTheme.typography.titleLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -206,27 +207,19 @@ fun PdfViewerScreen(
                         )
                         Text(
                             text = if (selectedUri != null && pageCount > 0) {
-                                "Halaman ${pageIndex + 1} dari $pageCount"
+                                s.pdfPageOf(pageIndex + 1, pageCount)
                             } else {
-                                "Buka & baca dokumen PDF"
+                                s.pdfViewerSubtitle
                             },
                             style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 },
                 actions = {
                     if (selectedUri != null) {
-                        IconButton(
-                            onClick = { openPdfLauncher.launch(arrayOf("application/pdf")) },
-                            modifier = Modifier.testTag("pdf_tab_open_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.FolderOpen,
-                                contentDescription = "Buka file PDF lain",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
                         IconButton(
                             onClick = {
                                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -235,14 +228,14 @@ fun PdfViewerScreen(
                                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                 }
                                 runCatching {
-                                    context.startActivity(Intent.createChooser(shareIntent, "Bagikan PDF"))
+                                    context.startActivity(Intent.createChooser(shareIntent, s.pdfShareDesc))
                                 }
                             },
                             modifier = Modifier.testTag("pdf_tab_share_button")
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Share,
-                                contentDescription = "Bagikan PDF",
+                                contentDescription = s.pdfShareDesc,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -252,7 +245,7 @@ fun PdfViewerScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
-                                contentDescription = "Tutup PDF",
+                                contentDescription = s.pdfCloseDesc,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -263,7 +256,7 @@ fun PdfViewerScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Settings,
-                            contentDescription = "Pengaturan & Info",
+                            contentDescription = s.settingsAndInfo,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -272,6 +265,31 @@ fun PdfViewerScreen(
                     containerColor = MaterialTheme.colorScheme.background
                 )
             )
+        },
+        floatingActionButton = {
+            if (selectedUri == null) {
+                ExtendedFloatingActionButton(
+                    onClick = { openPdfLauncher.launch(arrayOf("application/pdf")) },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Rounded.FolderOpen,
+                            contentDescription = null
+                        )
+                    },
+                    text = {
+                        Text(
+                            text = s.pdfPickFabLabel,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    modifier = Modifier.testTag("pdf_pick_file_button")
+                )
+            }
         }
     ) { innerPadding ->
         Column(
@@ -313,40 +331,19 @@ fun PdfViewerScreen(
                                 )
                             }
                             Text(
-                                text = "PDF Viewer Sederhana",
+                                text = s.pdfEmptyTitle,
                                 style = MaterialTheme.typography.titleLarge,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "Pilih file PDF dari perangkat Anda (seperti hasil simulasi kredit, pricelist, atau brosur) untuk dilihat langsung di sini.",
+                                text = s.pdfEmptyDesc,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
                             )
-                            Spacer(Modifier.height(4.dp))
-                            Button(
-                                onClick = { openPdfLauncher.launch(arrayOf("application/pdf")) },
-                                shape = MaterialTheme.shapes.medium,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
-                                ),
-                                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
-                                modifier = Modifier.testTag("pdf_pick_file_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.FolderOpen,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(19.dp)
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = "PILIH FILE PDF",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
                         }
                     }
                 }
@@ -379,7 +376,12 @@ fun PdfViewerScreen(
                                     textAlign = TextAlign.Center
                                 )
                                 Button(onClick = { openPdfLauncher.launch(arrayOf("application/pdf")) }) {
-                                    Text("Pilih File PDF Lain")
+                                    Text(
+                                        text = s.pdfPickAnotherBtn,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
                         }
@@ -400,12 +402,27 @@ fun PdfViewerScreen(
                             ) {
                                 Image(
                                     bitmap = renderedBitmap!!.asImageBitmap(),
-                                    contentDescription = "Halaman PDF ${pageIndex + 1}",
+                                    contentDescription = s.pdfPageImageDesc(pageIndex + 1),
                                     contentScale = ContentScale.Fit,
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
                         }
+                    }
+
+                    FloatingActionButton(
+                        onClick = { openPdfLauncher.launch(arrayOf("application/pdf")) },
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(16.dp)
+                            .testTag("pdf_tab_open_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.FolderOpen,
+                            contentDescription = s.pdfPickAnotherBtn
+                        )
                     }
                 }
 
@@ -427,14 +444,16 @@ fun PdfViewerScreen(
                             enabled = pageIndex > 0,
                             modifier = Modifier.testTag("pdf_tab_prev_page")
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Halaman sebelumnya")
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = s.pdfPrevPageDesc)
                         }
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 text = if (pageCount > 0) "${pageIndex + 1} / $pageCount" else "-",
                                 style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false
                             )
                             if (scale > 1.05f) {
                                 Spacer(Modifier.width(6.dp))
@@ -446,7 +465,7 @@ fun PdfViewerScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.ZoomOutMap,
-                                        contentDescription = "Reset zoom",
+                                        contentDescription = s.pdfResetZoomDesc,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -458,7 +477,7 @@ fun PdfViewerScreen(
                             enabled = pageIndex < pageCount - 1,
                             modifier = Modifier.testTag("pdf_tab_next_page")
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "Halaman berikutnya")
+                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = s.pdfNextPageDesc)
                         }
                     }
                 }

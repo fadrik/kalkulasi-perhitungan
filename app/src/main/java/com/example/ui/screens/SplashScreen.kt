@@ -41,9 +41,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.i18n.appStrings
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -60,6 +62,7 @@ fun SplashScreen(
     onFinished: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val s = appStrings()
     val logoScale = remember { Animatable(0.80f) }
     val logoAlpha = remember { Animatable(0f) }
     val textAlpha = remember { Animatable(0f) }
@@ -154,7 +157,7 @@ fun SplashScreen(
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.splash_logo_fad),
-                    contentDescription = "Logo Kalkulasi",
+                    contentDescription = s.splashLogoDesc,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxWidth(0.76f)
@@ -184,11 +187,13 @@ fun SplashScreen(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Kredit  •  Bunga  •  Asuransi  •  PDF",
+                        text = s.splashSubtitle,
                         style = MaterialTheme.typography.bodyMedium,
                         color = SplashSubtitle,
                         textAlign = TextAlign.Center,
-                        fontWeight = FontWeight.Medium
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -224,10 +229,12 @@ fun SplashScreen(
                     color = Color(0xFFF1F5FC)
                 ) {
                     Text(
-                        text = "Versi 3.0",
+                        text = "${s.splashVersionPrefix} 3.0",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = SplashSubtitle,
+                        maxLines = 1,
+                        softWrap = false,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
                     )
                 }

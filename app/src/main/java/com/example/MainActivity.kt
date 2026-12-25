@@ -21,10 +21,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.DocumentScanner
 import androidx.compose.material.icons.outlined.Percent
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.Percent
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Shield
@@ -39,6 +41,7 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,33 +51,48 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.AppPreferences
+import com.example.domain.ScanPageItem
 import com.example.ui.AppScreen
 import com.example.ui.CreditSimulationViewModel
 import com.example.ui.InsuranceProjectionViewModel
 import com.example.ui.InterestConverterViewModel
 import com.example.ui.components.SettingsSheet
+import com.example.ui.i18n.AppStrings
+import com.example.ui.i18n.LocalAppLanguage
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.screens.InputScreen
 import com.example.ui.screens.InsuranceProjectionScreen
 import com.example.ui.screens.InterestConverterScreen
 import com.example.ui.screens.PdfViewerScreen
 import com.example.ui.screens.ResultScreen
+import com.example.ui.screens.ScannerScreen
 import com.example.ui.screens.SplashScreen
 import com.example.ui.theme.MyApplicationTheme
 
 private enum class AppTab(
-    val label: String,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
     val testTag: String
 ) {
-    KREDIT("Kredit", Icons.Rounded.DirectionsCar, Icons.Outlined.DirectionsCar, "nav_kredit"),
-    BUNGA("Bunga", Icons.Rounded.Percent, Icons.Outlined.Percent, "nav_bunga"),
-    ASURANSI("Asuransi", Icons.Rounded.Shield, Icons.Outlined.Shield, "nav_asuransi"),
-    PDF("PDF", Icons.Rounded.PictureAsPdf, Icons.Outlined.PictureAsPdf, "nav_pdf")
+    KREDIT(Icons.Rounded.DirectionsCar, Icons.Outlined.DirectionsCar, "nav_kredit"),
+    BUNGA(Icons.Rounded.Percent, Icons.Outlined.Percent, "nav_bunga"),
+    ASURANSI(Icons.Rounded.Shield, Icons.Outlined.Shield, "nav_asuransi"),
+    PDF(Icons.Rounded.PictureAsPdf, Icons.Outlined.PictureAsPdf, "nav_pdf"),
+    SCANNER(Icons.Rounded.DocumentScanner, Icons.Outlined.DocumentScanner, "nav_scanner");
+
+    fun label(s: AppStrings): String = when (this) {
+        KREDIT -> s.navKredit
+        BUNGA -> s.navBunga
+        ASURANSI -> s.navAsuransi
+        PDF -> s.navPdf
+        SCANNER -> s.navScanner
+    }
 }
 
 class MainActivity : ComponentActivity() {
@@ -94,9 +112,12 @@ private fun SimulasiKreditApp() {
 
     var themeMode by remember { mutableStateOf(prefs.loadThemeMode()) }
     var accentColor by remember { mutableStateOf(prefs.loadAccentColor()) }
+    var language by remember { mutableStateOf(prefs.loadLanguage()) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showSplash by rememberSaveable { mutableStateOf(true) }
     var selectedPdfUri by remember { mutableStateOf<Uri?>(null) }
+    var scannerDraftPages by remember { mutableStateOf<List<ScanPageItem>>(emptyList()) }
+    var scannerDraftTitle by remember { mutableStateOf("") }
 
     val creditVm: CreditSimulationViewModel = viewModel(factory = CreditSimulationViewModel.Factory(prefs))
     val interestVm: InterestConverterViewModel = viewModel(factory = InterestConverterViewModel.Factory(prefs))
@@ -122,6 +143,12 @@ private fun SimulasiKreditApp() {
         creditState.currentScreen == AppScreen.RESULT &&
         creditState.result != null
 
+    val strings = remember(language) { language.strings() }
+
+    CompositionLocalProvider(
+        LocalAppLanguage provides language,
+        LocalAppStrings provides strings
+    ) {
     MyApplicationTheme(
         themeMode = themeMode,
         accentColor = accentColor
@@ -145,16 +172,25 @@ private fun SimulasiKreditApp() {
                     ) {
                         AppTab.entries.forEach { tab ->
                             val selected = currentTab == tab
+                            val tabLabel = tab.label(strings)
                             NavigationRailItem(
                                 selected = selected,
                                 onClick = { selectTab(tab) },
                                 icon = {
                                     Icon(
                                         imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = tab.label
+                                        contentDescription = tabLabel
                                     )
                                 },
-                                label = { Text(tab.label) },
+                                label = {
+                                    Text(
+                                        text = tabLabel,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                        fontSize = 11.sp
+                                    )
+                                },
                                 colors = NavigationRailItemDefaults.colors(
                                     selectedIconColor = MaterialTheme.colorScheme.primary,
                                     selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -175,6 +211,14 @@ private fun SimulasiKreditApp() {
                             insuranceState = insuranceState,
                             selectedPdfUri = selectedPdfUri,
                             onPdfUriSelected = { selectedPdfUri = it },
+                            scannerDraftPages = scannerDraftPages,
+                            scannerDraftTitle = scannerDraftTitle,
+                            onScannerDraftPagesChange = { scannerDraftPages = it },
+                            onScannerDraftTitleChange = { scannerDraftTitle = it },
+                            onOpenPdfInTab = { uri ->
+                                selectedPdfUri = uri
+                                selectTab(AppTab.PDF)
+                            },
                             onOpenSettings = { showSettings = true },
                             contentWindowInsets = WindowInsets.statusBars,
                             applyBottomBarNavPadding = true
@@ -192,16 +236,25 @@ private fun SimulasiKreditApp() {
                         ) {
                             AppTab.entries.forEach { tab ->
                                 val selected = currentTab == tab
+                                val tabLabel = tab.label(strings)
                                 NavigationBarItem(
                                     selected = selected,
                                     onClick = { selectTab(tab) },
                                     icon = {
                                         Icon(
                                             imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                            contentDescription = tab.label
+                                            contentDescription = tabLabel
                                         )
                                     },
-                                    label = { Text(tab.label) },
+                                    label = {
+                                        Text(
+                                            text = tabLabel,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
+                                            fontSize = 11.sp
+                                        )
+                                    },
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = MaterialTheme.colorScheme.primary,
                                         selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -228,6 +281,14 @@ private fun SimulasiKreditApp() {
                             insuranceState = insuranceState,
                             selectedPdfUri = selectedPdfUri,
                             onPdfUriSelected = { selectedPdfUri = it },
+                            scannerDraftPages = scannerDraftPages,
+                            scannerDraftTitle = scannerDraftTitle,
+                            onScannerDraftPagesChange = { scannerDraftPages = it },
+                            onScannerDraftTitleChange = { scannerDraftTitle = it },
+                            onOpenPdfInTab = { uri ->
+                                selectedPdfUri = uri
+                                selectTab(AppTab.PDF)
+                            },
                             onOpenSettings = { showSettings = true },
                             contentWindowInsets = WindowInsets.statusBars,
                             applyBottomBarNavPadding = false
@@ -241,6 +302,7 @@ private fun SimulasiKreditApp() {
             SettingsSheet(
                 themeMode = themeMode,
                 accentColor = accentColor,
+                language = language,
                 onThemeModeChange = { mode ->
                     themeMode = mode
                     prefs.saveThemeMode(mode)
@@ -249,8 +311,9 @@ private fun SimulasiKreditApp() {
                     accentColor = color
                     prefs.saveAccentColor(color)
                 },
-                onOpenPdfPicker = {
-                    selectTab(AppTab.PDF)
+                onLanguageChange = { newLang ->
+                    language = newLang
+                    prefs.saveLanguage(newLang)
                 },
                 onDismiss = { showSettings = false }
             )
@@ -263,6 +326,7 @@ private fun SimulasiKreditApp() {
         ) {
             SplashScreen(onFinished = { showSplash = false })
         }
+    }
     }
 }
 
@@ -277,6 +341,11 @@ private fun TabContent(
     insuranceState: com.example.ui.InsuranceProjectionUiState,
     selectedPdfUri: Uri?,
     onPdfUriSelected: (Uri?) -> Unit,
+    scannerDraftPages: List<ScanPageItem>,
+    scannerDraftTitle: String,
+    onScannerDraftPagesChange: (List<ScanPageItem>) -> Unit,
+    onScannerDraftTitleChange: (String) -> Unit,
+    onOpenPdfInTab: (Uri) -> Unit,
     onOpenSettings: () -> Unit,
     contentWindowInsets: WindowInsets,
     applyBottomBarNavPadding: Boolean
@@ -342,6 +411,15 @@ private fun TabContent(
             AppTab.PDF -> PdfViewerScreen(
                 selectedUri = selectedPdfUri,
                 onUriSelected = onPdfUriSelected,
+                onOpenSettings = onOpenSettings,
+                contentWindowInsets = contentWindowInsets
+            )
+            AppTab.SCANNER -> ScannerScreen(
+                draftPages = scannerDraftPages,
+                draftTitle = scannerDraftTitle,
+                onDraftPagesChange = onScannerDraftPagesChange,
+                onDraftTitleChange = onScannerDraftTitleChange,
+                onOpenPdfInViewer = onOpenPdfInTab,
                 onOpenSettings = onOpenSettings,
                 contentWindowInsets = contentWindowInsets
             )

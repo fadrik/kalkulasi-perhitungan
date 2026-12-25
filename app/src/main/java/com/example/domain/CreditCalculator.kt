@@ -385,85 +385,42 @@ object CreditCalculator {
 
     private fun buildInsuranceDescriptions(
         jenis: JenisAsuransi,
-        tenorTahun: Int
+        @Suppress("UNUSED_PARAMETER") tenorTahun: Int
     ): Pair<String, String> {
         return when (jenis) {
-            JenisAsuransi.ALL_RISK ->
-                "All Risk / Comprehensive ($tenorTahun Thn)" to "ALL RISK ($tenorTahun Thn)"
-            JenisAsuransi.TLO ->
-                "TLO / Total Loss Only ($tenorTahun Thn)" to "TLO ($tenorTahun Thn)"
-            JenisAsuransi.KOMBINASI -> {
-                val sisaTlo = (tenorTahun - 1).coerceAtLeast(0)
-                if (sisaTlo > 0) {
-                    "Kombinasi (1 Thn All Risk + $sisaTlo Thn TLO)" to "KOMBINASI: 1 Thn AR + $sisaTlo Thn TLO"
-                } else {
-                    "Kombinasi (1 Thn All Risk)" to "ALL RISK (1 Thn)"
-                }
-            }
+            JenisAsuransi.ALL_RISK -> "All Risk" to "ALL RISK"
+            JenisAsuransi.TLO -> "TLO" to "TLO"
+            JenisAsuransi.KOMBINASI -> "Kombinasi" to "KOMBINASI"
         }
     }
 
     /**
-     * Builds detailed WhatsApp/plain-text share message.
-     * Deliberately excludes Provisi (matches original business rule in shareHasil()).
+     * Builds WhatsApp/plain-text share message matching the original HTML `shareHasil()`.
+     * Deliberately excludes Provisi and uses simple All Risk / TLO / Kombinasi label.
      */
     fun buildDetailedShareText(result: CreditSimulationResult): String = buildString {
         appendLine("*HASIL SIMULASI KREDIT*")
-        appendLine("━━━━━━━━━━━━━━━━━━━━")
+        appendLine("-------------------------")
         appendLine("*Paket* : ${result.input.paket.label}")
         appendLine("*Unit* : ${result.unitDisplay}")
         appendLine("*Harga OTR* : ${formatRupiah(result.otr)}")
+        appendLine("*DP Murni* : ${formatPercent(result.dpPersenAktual)} ${formatRupiah(result.details.dpMurni)}")
         appendLine("*Tenor* : ${result.tenorTahun}th")
-        appendLine("*Skema* : ${result.skemaPembayaranLabel}")
-        appendLine()
-        appendLine("*RINGKASAN ASURANSI*")
-        appendLine("• *Jenis* : ${result.keteranganJenisAsuransi}")
-        appendLine("• *Skema Asuransi* : ${result.asuransiStatusRingkas}")
-        if (result.tjhPerTahun > 0.0) {
-            appendLine("• *TJH* : ${formatRupiah(result.tjhPerTahun)} / tahun")
-        }
-        if (result.asuransiLainPerTahun > 0.0) {
-            appendLine("• *Asuransi Lain* : ${formatRupiah(result.asuransiLainPerTahun)} / tahun")
-        }
-        if (result.input.jenisAsuransi == JenisAsuransi.KOMBINASI && result.rincianAsuransi.isNotEmpty()) {
-            appendLine("• *Rincian Perlindungan* :")
-            result.rincianAsuransi.forEach { item ->
-                val labelTipe = if (item.tipe == JenisAsuransi.ALL_RISK) "All Risk" else "TLO"
-                appendLine("  - Thn ${item.tahunKe}: $labelTipe (${formatRupiah(item.premi)})")
-            }
-        }
-        appendLine()
-        appendLine("*RINCIAN PEMBIAYAAN*")
-        appendLine("*DP Murni* : ${formatPercent(result.dpPersenAktual)} | ${formatRupiah(result.details.dpMurni)}")
+        appendLine("*Jenis Asuransi* : ${result.keteranganJenisAsuransi}")
         val asuransiText = if (result.isFullAsuPH) {
-            "Rp 0 (Masuk Pokok Hutang)"
+            "Rp 0 (Masuk PH)"
         } else {
-            val note = if (result.input.asuransiMasukPH && result.tenorTahun > 1) {
-                " (Thn 1 di depan, sisa masuk PH)"
-            } else {
-                ""
-            }
-            "${formatRupiah(result.asuransiTampilNominal)}$note"
+            formatRupiah(result.asuransiTampilNominal)
         }
         appendLine("*${result.asuransiLabelTabel}* : $asuransiText")
         val adminText = if (result.input.adminMasukPH) {
-            "Rp 0 (Masuk Pokok Hutang)"
+            "Rp 0 (Masuk PH)"
         } else {
             formatRupiah(result.admin)
         }
-        appendLine("*Biaya Admin* : $adminText")
+        appendLine("*Admin* : $adminText")
         appendLine("*Bunga Flat/Tahun* : ${formatPercent(result.bungaTahunanPersen)}")
-        appendLine()
-        appendLine("━━━━━━━━━━━━━━━━━━━━")
-        appendLine("*ANGSURAN / BULAN* : *${formatRupiah(result.angsuranBulat)} x ${result.tenorDisplayBulan} Bulan*")
-        appendLine("*TOTAL DP (TDP)* : *${formatRupiah(result.tdpBulat)}*")
-        appendLine("━━━━━━━━━━━━━━━━━━━━")
-        val catatanPembayaran = if (result.input.pakaiADDB) {
-            "Catatan: Skema ADDB (angsuran ke-1 dibayar di akhir bulan pertama)."
-        } else {
-            "Catatan: Skema ADDM (sudah termasuk angsuran ke-1 di dalam TDP)."
-        }
-        appendLine(catatanPembayaran)
-        append("Perhitungan bersifat estimasi dan dapat berubah sesuai ketentuan berlaku.")
+        appendLine("*Angsuran/Bulan* : ${formatRupiah(result.angsuranBulat)} x ${result.tenorDisplayBulan} Bulan")
+        append("*TDP* : ${formatRupiah(result.tdpBulat)}")
     }
 }
