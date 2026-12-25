@@ -80,6 +80,24 @@ object IndonesianStrings : AppStrings {
     override val infoAiTitle = "Asisten AI"
     override val infoAiDesc = "Tanya & analisis hasil simulasi kredit, skema bunga flat/efektif, serta pilihan asuransi kendaraan secara instan."
 
+    // Amortization Schedule (Flat Rate)
+    override val amortOpenDesc = "Lihat tabel amortisasi"
+    override val amortTitle = "Tabel Amortisasi"
+    override val amortSubtitle: (Int, String) -> String = { mo, scheme -> "Bunga Flat • $mo Bulan • $scheme" }
+    override val amortPrincipalLabel = "Pokok (PH)"
+    override val amortTotalInterestLabel = "Total Bunga"
+    override val amortTotalPaymentLabel = "Total Bayar"
+    override val amortAddmNote: (Int) -> String = { rem -> "Angsuran ke-1 masuk TDP (ADDM), sisa $rem× cicilan bulanan." }
+    override val amortRoundingNote: (String) -> String = { amt -> "Angsuran dibulatkan di ringkasan: $amt/bln" }
+    override val amortColMonth = "Bln"
+    override val amortColInstallment = "Angsuran"
+    override val amortColPrincipal = "Pokok"
+    override val amortColInterest = "Bunga"
+    override val amortColBalance = "Sisa Pokok"
+    override val amortTotalRowLabel = "TOTAL"
+    override val amortShareSubject = "Tabel Amortisasi (Bunga Flat)"
+    override val amortShareChooser = "Bagikan Tabel Amortisasi"
+
     // Input Screen
     override val creditTitle = "Simulasi Kredit"
     override val creditSubtitle = "Hitung angsuran & TDP kredit kendaraan"

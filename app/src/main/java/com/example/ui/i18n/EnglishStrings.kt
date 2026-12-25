@@ -80,6 +80,24 @@ object EnglishStrings : AppStrings {
     override val infoAiTitle = "AI Assistant"
     override val infoAiDesc = "Ask questions and get instant analysis of credit simulations, flat/effective rates, and vehicle insurance options."
 
+    // Amortization Schedule (Flat Rate)
+    override val amortOpenDesc = "View amortization schedule"
+    override val amortTitle = "Amortization Schedule"
+    override val amortSubtitle: (Int, String) -> String = { mo, scheme -> "Flat Rate • $mo Months • $scheme" }
+    override val amortPrincipalLabel = "Principal (PH)"
+    override val amortTotalInterestLabel = "Total Interest"
+    override val amortTotalPaymentLabel = "Total Paid"
+    override val amortAddmNote: (Int) -> String = { rem -> "1st installment included in TDP (ADDM), $rem× monthly payments left." }
+    override val amortRoundingNote: (String) -> String = { amt -> "Rounded installment in summary: $amt/mo" }
+    override val amortColMonth = "Mo"
+    override val amortColInstallment = "Payment"
+    override val amortColPrincipal = "Principal"
+    override val amortColInterest = "Interest"
+    override val amortColBalance = "Balance"
+    override val amortTotalRowLabel = "TOTAL"
+    override val amortShareSubject = "Amortization Schedule (Flat Rate)"
+    override val amortShareChooser = "Share Amortization Schedule"
+
     // Input Screen
     override val creditTitle = "Credit Simulation"
     override val creditSubtitle = "Calculate vehicle installments & TDP"

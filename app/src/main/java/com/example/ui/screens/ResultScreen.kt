@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.Percent
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -83,6 +84,7 @@ import com.example.domain.CreditCalculator
 import com.example.domain.SimulationPdfExporter
 import com.example.model.CreditSimulationResult
 import com.example.model.JenisAsuransi
+import com.example.ui.components.AmortizationScheduleSheet
 import com.example.ui.components.InsuranceTypeBadge
 import com.example.ui.components.PdfSource
 import com.example.ui.components.PdfViewerDialog
@@ -108,6 +110,7 @@ fun ResultScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var showSharePreview by remember { mutableStateOf(false) }
+    var showAmortization by remember { mutableStateOf(false) }
     var previewPdfFile by remember { mutableStateOf<File?>(null) }
 
     var expandPh by remember { mutableStateOf(true) }
@@ -163,6 +166,16 @@ fun ResultScreen(
                 },
                 actions = {
                     IconButton(
+                        onClick = { showAmortization = true },
+                        modifier = Modifier.testTag("result_amortization_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.TableChart,
+                            contentDescription = s.amortOpenDesc,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    IconButton(
                         onClick = onOpenAiAssistant,
                         modifier = Modifier.testTag("result_open_ai_button")
                     ) {
@@ -170,16 +183,6 @@ fun ResultScreen(
                             imageVector = Icons.Rounded.AutoAwesome,
                             contentDescription = s.aiOpenDesc,
                             tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    IconButton(
-                        onClick = { showSharePreview = true },
-                        modifier = Modifier.testTag("preview_share_icon_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Visibility,
-                            contentDescription = s.resultPreviewShareDesc,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     IconButton(
@@ -616,6 +619,13 @@ fun ResultScreen(
                 Spacer(Modifier.height(16.dp))
             }
         }
+    }
+
+    if (showAmortization) {
+        AmortizationScheduleSheet(
+            result = result,
+            onDismiss = { showAmortization = false }
+        )
     }
 
     if (showSharePreview) {

@@ -124,6 +124,24 @@ interface AppStrings {
     val infoAiTitle: String
     val infoAiDesc: String
 
+    // Amortization Schedule (Flat Rate)
+    val amortOpenDesc: String
+    val amortTitle: String
+    val amortSubtitle: (Int, String) -> String
+    val amortPrincipalLabel: String
+    val amortTotalInterestLabel: String
+    val amortTotalPaymentLabel: String
+    val amortAddmNote: (Int) -> String
+    val amortRoundingNote: (String) -> String
+    val amortColMonth: String
+    val amortColInstallment: String
+    val amortColPrincipal: String
+    val amortColInterest: String
+    val amortColBalance: String
+    val amortTotalRowLabel: String
+    val amortShareSubject: String
+    val amortShareChooser: String
+
     // Input Screen (Simulasi Kredit)
     val creditTitle: String
     val creditSubtitle: String
