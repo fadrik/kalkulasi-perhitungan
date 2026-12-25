@@ -32,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -97,6 +98,7 @@ import java.io.File
 fun ResultScreen(
     result: CreditSimulationResult,
     onBackToInput: () -> Unit,
+    onOpenAiAssistant: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     BackHandler(onBack = onBackToInput)
@@ -160,6 +162,16 @@ fun ResultScreen(
                     }
                 },
                 actions = {
+                    IconButton(
+                        onClick = onOpenAiAssistant,
+                        modifier = Modifier.testTag("result_open_ai_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = s.aiOpenDesc,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
                     IconButton(
                         onClick = { showSharePreview = true },
                         modifier = Modifier.testTag("preview_share_icon_button")

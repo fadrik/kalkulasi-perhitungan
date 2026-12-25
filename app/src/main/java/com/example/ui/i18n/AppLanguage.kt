@@ -105,15 +105,24 @@ interface AppStrings {
     val supportCopiedToast: String
     val copySupportEmailDesc: String
 
-    // Permissions section (Settings)
-    val permissionsSectionTitle: String
-    val permissionCameraTitle: String
-    val permissionCameraGranted: String
-    val permissionCameraNotGranted: String
-    val permissionCameraGrantAction: String
-    val permissionStorageTitle: String
-    val permissionStorageValue: String
-    val permissionStorageDesc: String
+    // Gemini AI Assistant
+    val aiAssistantTitle: String
+    val aiAssistantSubtitle: String
+    val aiOpenDesc: String
+    val aiInputPlaceholder: String
+    val aiSendDesc: String
+    val aiClearChatDesc: String
+    val aiEmptyHint: String
+    val aiSuggestionAnalyze: String
+    val aiSuggestionCompareAddm: String
+    val aiSuggestionInsurance: String
+    val aiContextBadge: (String) -> String
+    val aiRetryBtn: String
+    val aiTimeoutError: String
+    val aiEmptyResponseError: String
+    val aiGenericError: String
+    val infoAiTitle: String
+    val infoAiDesc: String
 
     // Input Screen (Simulasi Kredit)
     val creditTitle: String

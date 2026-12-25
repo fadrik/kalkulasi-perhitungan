@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Info
@@ -99,6 +100,7 @@ fun InputScreen(
     onCalculate: () -> Unit,
     onReset: () -> Unit,
     onOpenSettings: () -> Unit = {},
+    onOpenAiAssistant: () -> Unit = {},
     contentWindowInsets: WindowInsets = WindowInsets.safeDrawing,
     applyBottomBarNavPadding: Boolean = true,
     modifier: Modifier = Modifier
@@ -131,6 +133,16 @@ fun InputScreen(
                     }
                 },
                 actions = {
+                    IconButton(
+                        onClick = onOpenAiAssistant,
+                        modifier = Modifier.testTag("open_ai_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = s.aiOpenDesc,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
                     IconButton(
                         onClick = onReset,
                         modifier = Modifier.testTag("reset_form_button")

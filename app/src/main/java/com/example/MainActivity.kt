@@ -56,12 +56,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ai.GeminiAssistantViewModel
+import com.example.ai.configureAppCheck
 import com.example.data.AppPreferences
 import com.example.domain.ScanPageItem
 import com.example.ui.AppScreen
 import com.example.ui.CreditSimulationViewModel
 import com.example.ui.InsuranceProjectionViewModel
 import com.example.ui.InterestConverterViewModel
+import com.example.ui.components.GeminiAssistantSheet
 import com.example.ui.components.SettingsSheet
 import com.example.ui.i18n.AppStrings
 import com.example.ui.i18n.LocalAppLanguage
@@ -98,6 +101,7 @@ private enum class AppTab(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        configureAppCheck(this, intent)
         enableEdgeToEdge()
         setContent {
             SimulasiKreditApp()
@@ -114,6 +118,8 @@ private fun SimulasiKreditApp() {
     var accentColor by remember { mutableStateOf(prefs.loadAccentColor()) }
     var language by remember { mutableStateOf(prefs.loadLanguage()) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showAiAssistant by rememberSaveable { mutableStateOf(false) }
+    var aiAttachResultContext by rememberSaveable { mutableStateOf(false) }
     var showSplash by rememberSaveable { mutableStateOf(true) }
     var selectedPdfUri by remember { mutableStateOf<Uri?>(null) }
     var scannerDraftPages by remember { mutableStateOf<List<ScanPageItem>>(emptyList()) }
@@ -122,6 +128,7 @@ private fun SimulasiKreditApp() {
     val creditVm: CreditSimulationViewModel = viewModel(factory = CreditSimulationViewModel.Factory(prefs))
     val interestVm: InterestConverterViewModel = viewModel(factory = InterestConverterViewModel.Factory(prefs))
     val insuranceVm: InsuranceProjectionViewModel = viewModel(factory = InsuranceProjectionViewModel.Factory(prefs))
+    val aiVm: GeminiAssistantViewModel = viewModel()
 
     val creditState by creditVm.uiState.collectAsStateWithLifecycle()
     val interestState by interestVm.uiState.collectAsStateWithLifecycle()
@@ -161,7 +168,11 @@ private fun SimulasiKreditApp() {
                 if (result != null) {
                     ResultScreen(
                         result = result,
-                        onBackToInput = creditVm::onBackToInput
+                        onBackToInput = creditVm::onBackToInput,
+                        onOpenAiAssistant = {
+                            aiAttachResultContext = true
+                            showAiAssistant = true
+                        }
                     )
                 }
             } else if (useRail) {
@@ -220,6 +231,10 @@ private fun SimulasiKreditApp() {
                                 selectTab(AppTab.PDF)
                             },
                             onOpenSettings = { showSettings = true },
+                            onOpenAiAssistant = {
+                                aiAttachResultContext = false
+                                showAiAssistant = true
+                            },
                             contentWindowInsets = WindowInsets.statusBars,
                             applyBottomBarNavPadding = true
                         )
@@ -290,6 +305,10 @@ private fun SimulasiKreditApp() {
                                 selectTab(AppTab.PDF)
                             },
                             onOpenSettings = { showSettings = true },
+                            onOpenAiAssistant = {
+                                aiAttachResultContext = false
+                                showAiAssistant = true
+                            },
                             contentWindowInsets = WindowInsets.statusBars,
                             applyBottomBarNavPadding = false
                         )
@@ -316,6 +335,16 @@ private fun SimulasiKreditApp() {
                     prefs.saveLanguage(newLang)
                 },
                 onDismiss = { showSettings = false }
+            )
+        }
+
+        if (showAiAssistant) {
+            val activeResult = if (aiAttachResultContext) creditState.result else null
+            GeminiAssistantSheet(
+                viewModel = aiVm,
+                contextLabel = activeResult?.unitDisplay,
+                simulationContext = activeResult?.shareText,
+                onDismiss = { showAiAssistant = false }
             )
         }
 
@@ -347,6 +376,7 @@ private fun TabContent(
     onScannerDraftTitleChange: (String) -> Unit,
     onOpenPdfInTab: (Uri) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenAiAssistant: () -> Unit,
     contentWindowInsets: WindowInsets,
     applyBottomBarNavPadding: Boolean
 ) {
@@ -381,6 +411,7 @@ private fun TabContent(
                 onCalculate = creditVm::onCalculate,
                 onReset = creditVm::onResetForm,
                 onOpenSettings = onOpenSettings,
+                onOpenAiAssistant = onOpenAiAssistant,
                 contentWindowInsets = contentWindowInsets,
                 applyBottomBarNavPadding = applyBottomBarNavPadding
             )

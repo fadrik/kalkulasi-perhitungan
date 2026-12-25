@@ -61,15 +61,24 @@ object IndonesianStrings : AppStrings {
     override val supportCopiedToast = "Email support disalin"
     override val copySupportEmailDesc = "Salin email support"
 
-    // Permissions section (Settings)
-    override val permissionsSectionTitle = "Izin Aplikasi"
-    override val permissionCameraTitle = "Kamera"
-    override val permissionCameraGranted = "Diizinkan"
-    override val permissionCameraNotGranted = "Belum diizinkan"
-    override val permissionCameraGrantAction = "Izinkan"
-    override val permissionStorageTitle = "File & Penyimpanan"
-    override val permissionStorageValue = "Otomatis"
-    override val permissionStorageDesc = "Penyimpanan internal aplikasi & akses PDF/foto berjalan aman lewat Pemilih File & Foto bawaan Android, sehingga tidak perlu izin penyimpanan penuh."
+    // Gemini AI Assistant
+    override val aiAssistantTitle = "Asisten AI"
+    override val aiAssistantSubtitle = "Tanya simulasi kredit, bunga & asuransi"
+    override val aiOpenDesc = "Buka Asisten AI"
+    override val aiInputPlaceholder = "Tanyakan tentang kredit, bunga, atau asuransi..."
+    override val aiSendDesc = "Kirim pertanyaan"
+    override val aiClearChatDesc = "Hapus percakapan"
+    override val aiEmptyHint = "Tanyakan apa saja seputar perhitungan kredit kendaraan, perbedaan ADDM/ADDB, bunga flat vs efektif, atau pilihan asuransi."
+    override val aiSuggestionAnalyze = "Analisis hasil simulasi saya"
+    override val aiSuggestionCompareAddm = "Apa beda ADDM dan ADDB?"
+    override val aiSuggestionInsurance = "Kapan pilih All Risk vs TLO vs Kombinasi?"
+    override val aiContextBadge: (String) -> String = { "Konteks terlampir: $it" }
+    override val aiRetryBtn = "Coba Lagi"
+    override val aiTimeoutError = "Permintaan melebihi batas waktu. Silakan coba lagi."
+    override val aiEmptyResponseError = "AI mengembalikan jawaban kosong."
+    override val aiGenericError = "Gagal memproses permintaan AI."
+    override val infoAiTitle = "Asisten AI"
+    override val infoAiDesc = "Tanya & analisis hasil simulasi kredit, skema bunga flat/efektif, serta pilihan asuransi kendaraan secara instan."
 
     // Input Screen
     override val creditTitle = "Simulasi Kredit"

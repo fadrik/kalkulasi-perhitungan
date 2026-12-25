@@ -61,15 +61,24 @@ object EnglishStrings : AppStrings {
     override val supportCopiedToast = "Support email copied"
     override val copySupportEmailDesc = "Copy support email"
 
-    // Permissions section (Settings)
-    override val permissionsSectionTitle = "App Permissions"
-    override val permissionCameraTitle = "Camera"
-    override val permissionCameraGranted = "Allowed"
-    override val permissionCameraNotGranted = "Not allowed"
-    override val permissionCameraGrantAction = "Allow"
-    override val permissionStorageTitle = "Files & Storage"
-    override val permissionStorageValue = "Automatic"
-    override val permissionStorageDesc = "App internal storage and PDF/photo access run safely through Android's built-in File & Photo Picker, so broad storage permission is not required."
+    // Gemini AI Assistant
+    override val aiAssistantTitle = "AI Assistant"
+    override val aiAssistantSubtitle = "Ask about loans, rates & insurance"
+    override val aiOpenDesc = "Open AI Assistant"
+    override val aiInputPlaceholder = "Ask about car loans, rates, or insurance..."
+    override val aiSendDesc = "Send question"
+    override val aiClearChatDesc = "Clear conversation"
+    override val aiEmptyHint = "Ask anything about vehicle loan calculations, ADDM vs ADDB, flat vs effective rates, or insurance coverage options."
+    override val aiSuggestionAnalyze = "Analyze my simulation result"
+    override val aiSuggestionCompareAddm = "What is the difference between ADDM and ADDB?"
+    override val aiSuggestionInsurance = "All Risk vs TLO vs Combination?"
+    override val aiContextBadge: (String) -> String = { "Context attached: $it" }
+    override val aiRetryBtn = "Retry"
+    override val aiTimeoutError = "Request timed out. Please try again."
+    override val aiEmptyResponseError = "The model returned an empty response."
+    override val aiGenericError = "Failed to process AI request."
+    override val infoAiTitle = "AI Assistant"
+    override val infoAiDesc = "Ask questions and get instant analysis of credit simulations, flat/effective rates, and vehicle insurance options."
 
     // Input Screen
     override val creditTitle = "Credit Simulation"
