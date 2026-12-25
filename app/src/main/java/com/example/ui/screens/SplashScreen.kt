@@ -160,7 +160,7 @@ fun SplashScreen(
                     contentDescription = s.splashLogoDesc,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .fillMaxWidth(0.76f)
+                        .fillMaxWidth(0.66f)
                         .graphicsLayer(
                             scaleX = logoScale.value,
                             scaleY = logoScale.value,
@@ -168,7 +168,7 @@ fun SplashScreen(
                         )
                 )
 
-                Spacer(modifier = Modifier.height(26.dp))
+                Spacer(modifier = Modifier.height(22.dp))
 
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
