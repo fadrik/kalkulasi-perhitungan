@@ -47,7 +47,6 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.ZoomOutMap
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -74,6 +73,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,6 +94,8 @@ import com.example.domain.MAX_PDF_HISTORY_ITEMS
 import com.example.domain.PdfHistoryEntry
 import com.example.domain.PdfHistoryManager
 import com.example.domain.ScannerImageProcessor
+import com.example.ui.components.CompactSearchField
+import com.example.ui.components.ExpressiveLoadingIndicator
 import com.example.ui.i18n.appLanguage
 import com.example.ui.i18n.appStrings
 import kotlinx.coroutines.Dispatchers
@@ -132,6 +134,7 @@ fun PdfViewerScreen(
     var viewerMenuExpanded by remember { mutableStateOf(false) }
     var exportTargetEntry by remember { mutableStateOf<PdfHistoryEntry?>(null) }
     var exportFallbackUri by remember { mutableStateOf<Uri?>(null) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
 
     BackHandler(enabled = selectedUri != null) {
         onUriSelected(null)
@@ -619,20 +622,58 @@ fun PdfViewerScreen(
                                 }
                             }
 
-                            items(historyEntries, key = { it.id }) { entry ->
-                                PdfHistoryCard(
-                                    entry = entry,
-                                    onOpen = {
-                                        val openUri = PdfHistoryManager.getHistoryOpenUri(context, entry)
-                                        onUriSelected(openUri)
-                                    },
-                                    onShare = {
-                                        PdfHistoryManager.shareHistoryEntry(context, entry, s.pdfShareDesc)
-                                    },
-                                    onRename = { renameTarget = entry },
-                                    onSaveCopy = { launchSaveEntry(entry) },
-                                    onDelete = { deleteTarget = entry }
+                            item(key = "history_search") {
+                                CompactSearchField(
+                                    query = searchQuery,
+                                    onQueryChange = { searchQuery = it },
+                                    placeholder = s.pdfHistorySearchPlaceholder,
+                                    clearDescription = s.clearSearchDesc,
+                                    testTag = "pdf_history_search_input"
                                 )
+                            }
+
+                            val trimmedQuery = searchQuery.trim()
+                            val filteredHistory = if (trimmedQuery.isEmpty()) {
+                                historyEntries
+                            } else {
+                                historyEntries.filter {
+                                    it.displayName.contains(trimmedQuery, ignoreCase = true)
+                                }
+                            }
+
+                            if (filteredHistory.isEmpty() && trimmedQuery.isNotEmpty()) {
+                                item(key = "history_search_empty") {
+                                    Surface(
+                                        shape = MaterialTheme.shapes.large,
+                                        color = MaterialTheme.colorScheme.surface,
+                                        tonalElevation = 1.dp,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(
+                                            text = s.pdfHistorySearchEmpty(trimmedQuery),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 28.dp)
+                                        )
+                                    }
+                                }
+                            } else {
+                                items(filteredHistory, key = { it.id }) { entry ->
+                                    PdfHistoryCard(
+                                        entry = entry,
+                                        onOpen = {
+                                            val openUri = PdfHistoryManager.getHistoryOpenUri(context, entry)
+                                            onUriSelected(openUri)
+                                        },
+                                        onShare = {
+                                            PdfHistoryManager.shareHistoryEntry(context, entry, s.pdfShareDesc)
+                                        },
+                                        onRename = { renameTarget = entry },
+                                        onSaveCopy = { launchSaveEntry(entry) },
+                                        onDelete = { deleteTarget = entry }
+                                    )
+                                }
                             }
                         }
                     }
@@ -675,7 +716,7 @@ fun PdfViewerScreen(
                                 }
                             }
                         }
-                        isLoading -> CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                        isLoading -> ExpressiveLoadingIndicator(contained = true)
                         renderedBitmap != null -> {
                             Surface(
                                 shadowElevation = 6.dp,

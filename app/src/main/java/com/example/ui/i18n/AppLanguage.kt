@@ -419,6 +419,22 @@ interface AppStrings {
     val editorCropHint: String
     val editorFullCropBtn: String
 
+    // Form Collapse, Reset Guard, Search & Insurance Summary
+    val creditExtraInsSectionTitle: String
+    val creditExtraInsNoneSummary: String
+    val creditPhDefaultSummary: String
+    val creditPhPackageCSummary: String
+    val resetConfirmTitle: String
+    val resetConfirmMsg: String
+    val resetConfirmBtn: String
+    val pdfHistorySearchPlaceholder: String
+    val pdfHistorySearchEmpty: (String) -> String
+    val scannerSearchPlaceholder: String
+    val scannerSearchEmpty: (String) -> String
+    val clearSearchDesc: String
+    val insuranceSummaryTitle: (Int) -> String
+    val insuranceTotalDiffLabel: String
+
     fun themeModeLabel(mode: ThemeMode): String = when (mode) {
         ThemeMode.SYSTEM -> if (code == "en") "System" else "Sistem"
         ThemeMode.LIGHT -> if (code == "en") "Light" else "Terang"

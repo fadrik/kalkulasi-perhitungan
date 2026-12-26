@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
@@ -35,7 +36,6 @@ import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Percent
 import androidx.compose.material.icons.rounded.PictureAsPdf
@@ -71,6 +71,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -89,9 +90,9 @@ import com.example.ui.components.InsuranceTypeBadge
 import com.example.ui.components.PdfSource
 import com.example.ui.components.PdfViewerDialog
 import com.example.ui.i18n.appStrings
-import com.example.ui.theme.AccentCyan
-import com.example.ui.theme.EmeraldAction
+import com.example.ui.theme.ExpressiveMotion
 import com.example.ui.theme.JetBrainsMonoFamily
+import com.example.ui.theme.rememberExpressiveButtonShape
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -192,7 +193,7 @@ fun ResultScreen(
                         Icon(
                             imageVector = Icons.Rounded.Share,
                             contentDescription = s.share,
-                            tint = AccentCyan
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     }
                 },
@@ -469,6 +470,10 @@ fun ResultScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        val (viewPdfShape, viewPdfInteraction) = rememberExpressiveButtonShape(
+                            restRadius = 22.dp,
+                            pressedRadius = 11.dp
+                        )
                         Button(
                             onClick = {
                                 runCatching { SimulationPdfExporter.generatePdfFile(context, result) }
@@ -479,7 +484,8 @@ fun ResultScreen(
                                         }
                                     }
                             },
-                            shape = MaterialTheme.shapes.medium,
+                            shape = viewPdfShape,
+                            interactionSource = viewPdfInteraction,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary,
                                 contentColor = MaterialTheme.colorScheme.onPrimary
@@ -505,12 +511,17 @@ fun ResultScreen(
                             )
                         }
 
+                        val (printPdfShape, printPdfInteraction) = rememberExpressiveButtonShape(
+                            restRadius = 22.dp,
+                            pressedRadius = 11.dp
+                        )
                         Button(
                             onClick = { SimulationPdfExporter.printOrSavePdf(context, result) },
-                            shape = MaterialTheme.shapes.medium,
+                            shape = printPdfShape,
+                            interactionSource = printPdfInteraction,
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = EmeraldAction,
-                                contentColor = Color.White
+                                containerColor = MaterialTheme.colorScheme.tertiary,
+                                contentColor = MaterialTheme.colorScheme.onTertiary
                             ),
                             contentPadding = PaddingValues(vertical = 14.dp, horizontal = 12.dp),
                             modifier = Modifier
@@ -534,9 +545,14 @@ fun ResultScreen(
                         }
                     }
 
+                    val (backShape, backInteraction) = rememberExpressiveButtonShape(
+                        restRadius = 22.dp,
+                        pressedRadius = 11.dp
+                    )
                     OutlinedButton(
                         onClick = onBackToInput,
-                        shape = MaterialTheme.shapes.medium,
+                        shape = backShape,
+                        interactionSource = backInteraction,
                         contentPadding = PaddingValues(vertical = 14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -642,7 +658,10 @@ fun ResultScreen(
                             triggerShare()
                         },
                         shape = MaterialTheme.shapes.medium,
-                        colors = ButtonDefaults.buttonColors(containerColor = AccentCyan),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -968,16 +987,22 @@ private fun ExpandableBreakdownCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+                val chevronRotation by animateFloatAsState(
+                    targetValue = if (expanded) 180f else 0f,
+                    animationSpec = ExpressiveMotion.iconSpin,
+                    label = "breakdown_chevron"
+                )
                 Icon(
-                    imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    imageVector = Icons.Rounded.ExpandMore,
                     contentDescription = appStrings().expandCollapse,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.graphicsLayer { rotationZ = chevronRotation }
                 )
             }
             AnimatedVisibility(
                 visible = expanded,
-                enter = expandVertically(),
-                exit = shrinkVertically()
+                enter = expandVertically(animationSpec = ExpressiveMotion.spatialDefault),
+                exit = shrinkVertically(animationSpec = ExpressiveMotion.spatialDefault)
             ) {
                 Column(
                     modifier = Modifier

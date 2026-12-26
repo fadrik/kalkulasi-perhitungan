@@ -373,4 +373,20 @@ object EnglishStrings : AppStrings {
     override val editorContrastLabel = "Contrast"
     override val editorCropHint = "Drag the white corner handles above to crop document edges."
     override val editorFullCropBtn = "Full"
+
+    // Form Collapse, Reset Guard, Search & Insurance Summary
+    override val creditExtraInsSectionTitle = "Extra Coverage (Optional)"
+    override val creditExtraInsNoneSummary = "No extra coverage"
+    override val creditPhDefaultSummary = "All paid upfront (ADDM)"
+    override val creditPhPackageCSummary = "Package C: Full Insurance in PH"
+    override val resetConfirmTitle = "Reset Form?"
+    override val resetConfirmMsg = "All inputs on this screen will be restored to defaults."
+    override val resetConfirmBtn = "Yes, Reset"
+    override val pdfHistorySearchPlaceholder = "Search PDF history..."
+    override val pdfHistorySearchEmpty: (String) -> String = { "No PDF matching \"$it\"." }
+    override val scannerSearchPlaceholder = "Search saved documents..."
+    override val scannerSearchEmpty: (String) -> String = { "No document matching \"$it\"." }
+    override val clearSearchDesc = "Clear search"
+    override val insuranceSummaryTitle: (Int) -> String = { "Projection Summary ($it Yr)" }
+    override val insuranceTotalDiffLabel = "Total Premium Diff."
 }

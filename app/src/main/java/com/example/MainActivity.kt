@@ -10,6 +10,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -78,6 +79,7 @@ import com.example.ui.screens.PdfViewerScreen
 import com.example.ui.screens.ResultScreen
 import com.example.ui.screens.ScannerScreen
 import com.example.ui.screens.SplashScreen
+import com.example.ui.theme.ExpressiveMotion
 import com.example.ui.theme.MyApplicationTheme
 
 private enum class AppTab(
@@ -160,7 +162,8 @@ private fun SimulasiKreditApp() {
     ) {
     MyApplicationTheme(
         themeMode = themeMode,
-        accentColor = accentColor
+        accentColor = accentColor,
+        forceLightSystemBars = showSplash
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val useRail = maxWidth >= 720.dp
@@ -420,7 +423,11 @@ private fun TabContent(
 ) {
     AnimatedContent(
         targetState = currentTab,
-        transitionSpec = { fadeIn() togetherWith fadeOut() },
+        transitionSpec = {
+            (fadeIn(animationSpec = ExpressiveMotion.effectsDefault) +
+                scaleIn(initialScale = 0.985f, animationSpec = ExpressiveMotion.effectsDefault)) togetherWith
+                fadeOut(animationSpec = ExpressiveMotion.effectsDefault)
+        },
         label = "tab_transition"
     ) { tab ->
         when (tab) {

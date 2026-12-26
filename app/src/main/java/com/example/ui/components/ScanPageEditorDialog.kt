@@ -29,7 +29,6 @@ import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -182,7 +181,7 @@ fun ScanPageEditorDialog(
                 ) {
                     val bmp = rotatedBitmap
                     if (bmp == null) {
-                        CircularProgressIndicator(color = Color.White)
+                        ExpressiveLoadingIndicator(indicatorColor = Color.White)
                     } else {
                         BoxWithConstraints(
                             modifier = Modifier.fillMaxSize(),

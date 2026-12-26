@@ -86,6 +86,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -103,6 +104,8 @@ import androidx.core.content.ContextCompat
 import com.example.domain.SavedScanDocument
 import com.example.domain.ScanPageItem
 import com.example.domain.ScannerImageProcessor
+import com.example.ui.components.CompactSearchField
+import com.example.ui.components.ExpressiveLoadingIndicator
 import com.example.ui.components.ScanPageEditorDialog
 import com.example.ui.i18n.appLanguage
 import com.example.ui.i18n.appStrings
@@ -144,6 +147,7 @@ fun ScannerScreen(
     var showClearDraftConfirm by remember { mutableStateOf(false) }
     var exportSourceFile by remember { mutableStateOf<File?>(null) }
     var pendingCameraFile by remember { mutableStateOf<File?>(null) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
 
     suspend fun refreshSavedDocs() {
         savedDocs = ScannerImageProcessor.loadSavedDocuments(context)
@@ -532,20 +536,56 @@ fun ScannerScreen(
                         }
                     }
 
-                    itemsIndexed(savedDocs, key = { _, doc -> doc.file.absolutePath }) { _, doc ->
-                        SavedScanDocCard(
-                            doc = doc,
-                            onOpen = {
-                                onOpenPdfInViewer(ScannerImageProcessor.getFileProviderUri(context, doc.file))
-                            },
-                            onShare = { ScannerImageProcessor.sharePdfFile(context, doc.file) },
-                            onRename = { renameTargetDoc = doc },
-                            onSaveCopy = {
-                                exportSourceFile = doc.file
-                                createPdfDocLauncher.launch("${doc.name}.pdf")
-                            },
-                            onDelete = { deleteTargetDoc = doc }
+                    item(key = "scanner_search") {
+                        CompactSearchField(
+                            query = searchQuery,
+                            onQueryChange = { searchQuery = it },
+                            placeholder = s.scannerSearchPlaceholder,
+                            clearDescription = s.clearSearchDesc,
+                            testTag = "scanner_search_input"
                         )
+                    }
+
+                    val trimmedQuery = searchQuery.trim()
+                    val filteredDocs = if (trimmedQuery.isEmpty()) {
+                        savedDocs
+                    } else {
+                        savedDocs.filter { it.name.contains(trimmedQuery, ignoreCase = true) }
+                    }
+
+                    if (filteredDocs.isEmpty() && trimmedQuery.isNotEmpty()) {
+                        item(key = "scanner_search_empty") {
+                            Surface(
+                                shape = MaterialTheme.shapes.large,
+                                color = MaterialTheme.colorScheme.surface,
+                                tonalElevation = 1.dp,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = s.scannerSearchEmpty(trimmedQuery),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 28.dp)
+                                )
+                            }
+                        }
+                    } else {
+                        itemsIndexed(filteredDocs, key = { _, doc -> doc.file.absolutePath }) { _, doc ->
+                            SavedScanDocCard(
+                                doc = doc,
+                                onOpen = {
+                                    onOpenPdfInViewer(ScannerImageProcessor.getFileProviderUri(context, doc.file))
+                                },
+                                onShare = { ScannerImageProcessor.sharePdfFile(context, doc.file) },
+                                onRename = { renameTargetDoc = doc },
+                                onSaveCopy = {
+                                    exportSourceFile = doc.file
+                                    createPdfDocLauncher.launch("${doc.name}.pdf")
+                                },
+                                onDelete = { deleteTargetDoc = doc }
+                            )
+                        }
                     }
                 }
             }
@@ -644,7 +684,7 @@ fun ScannerScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                        ExpressiveLoadingIndicator(size = 34.dp, contained = true)
                         Text(s.scannerProcessingDoc, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }

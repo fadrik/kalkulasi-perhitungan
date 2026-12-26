@@ -1,8 +1,18 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,11 +23,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenuItem
@@ -26,11 +41,13 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,25 +58,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.model.JenisAsuransi
 import com.example.ui.theme.AllRiskBadgeBg
 import com.example.ui.theme.AllRiskBadgeBgDark
 import com.example.ui.theme.AllRiskBadgeFg
 import com.example.ui.theme.AllRiskBadgeFgDark
+import com.example.ui.theme.ExpressiveMotion
 import com.example.ui.theme.KombinasiBadgeBg
 import com.example.ui.theme.KombinasiBadgeBgDark
 import com.example.ui.theme.KombinasiBadgeFg
 import com.example.ui.theme.KombinasiBadgeFgDark
+import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.TloBadgeBg
 import com.example.ui.theme.TloBadgeBgDark
 import com.example.ui.theme.TloBadgeFg
 import com.example.ui.theme.TloBadgeFgDark
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 @Composable
 fun SectionCard(
@@ -67,6 +92,10 @@ fun SectionCard(
     subtitle: String? = null,
     icon: ImageVector? = null,
     modifier: Modifier = Modifier,
+    collapsible: Boolean = false,
+    expanded: Boolean = true,
+    onToggleExpand: (() -> Unit)? = null,
+    collapsedSummary: String? = null,
     trailing: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
@@ -84,7 +113,18 @@ fun SectionCard(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (collapsible && onToggleExpand != null) {
+                            Modifier
+                                .heightIn(min = 48.dp)
+                                .clip(MaterialTheme.shapes.small)
+                                .clickable(onClick = onToggleExpand)
+                        } else {
+                            Modifier
+                        }
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -117,11 +157,17 @@ fun SectionCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        if (subtitle != null) {
+                        val displaySubtitle = if (collapsible && !expanded && !collapsedSummary.isNullOrBlank()) {
+                            collapsedSummary
+                        } else {
+                            subtitle
+                        }
+                        if (displaySubtitle != null) {
                             Text(
-                                text = subtitle,
+                                text = displaySubtitle,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (collapsible && !expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = if (collapsible && !expanded) FontWeight.Medium else FontWeight.Normal,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -130,11 +176,190 @@ fun SectionCard(
                 }
                 if (trailing != null) {
                     trailing()
+                } else if (collapsible) {
+                    val chevronRotation by animateFloatAsState(
+                        targetValue = if (expanded) 180f else 0f,
+                        animationSpec = ExpressiveMotion.iconSpin,
+                        label = "section_chevron_rotation"
+                    )
+                    Icon(
+                        imageVector = Icons.Rounded.ExpandMore,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.graphicsLayer { rotationZ = chevronRotation }
+                    )
                 }
             }
-            content()
+            if (collapsible) {
+                AnimatedVisibility(
+                    visible = expanded,
+                    enter = expandVertically(animationSpec = ExpressiveMotion.spatialDefault),
+                    exit = shrinkVertically(animationSpec = ExpressiveMotion.spatialDefault)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        content()
+                    }
+                }
+            } else {
+                content()
+            }
         }
     }
+}
+
+@Composable
+fun ExpressiveLoadingIndicator(
+    modifier: Modifier = Modifier,
+    size: Dp = 48.dp,
+    contained: Boolean = false,
+    indicatorColor: Color = if (contained) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.primary
+    },
+    containerColor: Color = MaterialTheme.colorScheme.primaryContainer
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "expressive_loader")
+    val rotationDeg by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1900, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "loader_rotation"
+    )
+    val morphPhase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 950, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "loader_morph"
+    )
+    val path = remember { Path() }
+
+    Box(
+        modifier = modifier
+            .size(size)
+            .then(
+                if (contained) {
+                    Modifier
+                        .clip(CircleShape)
+                        .background(containerColor)
+                } else {
+                    Modifier
+                }
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        val innerFraction = if (contained) 0.56f else 0.78f
+        Canvas(
+            modifier = Modifier
+                .size(size * innerFraction)
+                .graphicsLayer { rotationZ = rotationDeg }
+        ) {
+            val cx = this.size.width / 2f
+            val cy = this.size.height / 2f
+            val maxR = this.size.minDimension / 2f
+            val amp = maxR * (0.08f + 0.14f * morphPhase)
+            val baseR = maxR - amp
+            val lobes = 4 + (morphPhase * 2f)
+            val steps = 48
+
+            path.reset()
+            for (i in 0 until steps) {
+                val theta = (2.0 * PI * i / steps).toFloat()
+                val r = baseR + amp * cos(lobes * theta)
+                val x = cx + r * cos(theta)
+                val y = cy + r * sin(theta)
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            path.close()
+            drawPath(path = path, color = indicatorColor)
+        }
+    }
+}
+
+@Composable
+fun CompactSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    placeholder: String,
+    clearDescription: String,
+    modifier: Modifier = Modifier,
+    testTag: String = ""
+) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        placeholder = {
+            Text(
+                text = placeholder,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Rounded.Search,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
+        },
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = clearDescription,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        },
+        singleLine = true,
+        shape = RoundedCornerShape(14.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            focusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface
+        ),
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (testTag.isNotEmpty()) Modifier.testTag(testTag) else Modifier)
+    )
+}
+
+@Composable
+fun ResetConfirmationDialog(
+    title: String,
+    message: String,
+    confirmText: String,
+    cancelText: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        text = { Text(message) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(confirmText, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(cancelText)
+            }
+        }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -422,7 +647,7 @@ fun InsuranceTypeBadge(
     onDarkSurface: Boolean = false,
     maxLines: Int = 1
 ) {
-    val darkTheme = isSystemInDarkTheme()
+    val darkTheme = LocalIsDarkTheme.current
     val (bgColor, fgColor) = when (jenis) {
         JenisAsuransi.ALL_RISK -> when {
             onDarkSurface -> Color.White.copy(alpha = 0.2f) to Color.White

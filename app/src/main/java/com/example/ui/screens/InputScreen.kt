@@ -1,6 +1,12 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,6 +18,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -26,10 +33,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -48,9 +57,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -68,10 +82,13 @@ import com.example.ui.CreditSimulationUiState
 import com.example.ui.components.AppDropdownField
 import com.example.ui.components.DecimalTextField
 import com.example.ui.components.OptionCheckboxRow
+import com.example.ui.components.ResetConfirmationDialog
 import com.example.ui.components.RiderMultiSelectField
 import com.example.ui.components.RupiahTextField
 import com.example.ui.components.SectionCard
 import com.example.ui.i18n.appStrings
+import com.example.ui.theme.ExpressiveMotion
+import com.example.ui.theme.rememberExpressiveButtonShape
 
 private val TENOR_OPTIONS = listOf(12, 24, 36, 48, 60, 72, 84)
 
@@ -111,6 +128,8 @@ fun InputScreen(
 ) {
     val input = uiState.input
     val s = appStrings()
+    var showResetConfirm by rememberSaveable { mutableStateOf(false) }
+    var phSectionExpanded by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -148,7 +167,7 @@ fun InputScreen(
                         )
                     }
                     IconButton(
-                        onClick = onReset,
+                        onClick = { showResetConfirm = true },
                         modifier = Modifier.testTag("reset_form_button")
                     ) {
                         Icon(
@@ -188,9 +207,14 @@ fun InputScreen(
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {
+                    val (calcBtnShape, calcBtnInteraction) = rememberExpressiveButtonShape(
+                        restRadius = 26.dp,
+                        pressedRadius = 12.dp
+                    )
                     Button(
                         onClick = onCalculate,
-                        shape = MaterialTheme.shapes.medium,
+                        shape = calcBtnShape,
+                        interactionSource = calcBtnInteraction,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary
@@ -311,11 +335,28 @@ fun InputScreen(
                     )
                 }
 
-                // Pengaturan Biaya Masuk PH
+                // Pengaturan Biaya Masuk PH (Collapsible)
+                val phSummary = buildList {
+                    if (input.isFullAsuPH) {
+                        add(s.creditPhPackageCSummary)
+                    } else {
+                        if (input.adminMasukPH && input.isAdminPhEnabled) add(s.resultTableAdmin)
+                        if (input.provisiMasukPH) add(s.resultTableProvision)
+                        if (input.asuransiMasukPH) add(s.navAsuransi)
+                    }
+                    if (input.pakaiADDB && input.isAddbEnabled) add("ADDB")
+                }.let { parts ->
+                    if (parts.isEmpty()) s.creditPhDefaultSummary else parts.joinToString(" • ")
+                }
+
                 SectionCard(
                     title = s.phSectionTitle,
                     subtitle = s.phSectionSubtitle,
-                    icon = Icons.Rounded.Tune
+                    icon = Icons.Rounded.Tune,
+                    collapsible = true,
+                    expanded = phSectionExpanded,
+                    onToggleExpand = { phSectionExpanded = !phSectionExpanded },
+                    collapsedSummary = phSummary
                 ) {
                     if (input.isFullAsuPH) {
                         Row(
@@ -375,6 +416,20 @@ fun InputScreen(
                 Spacer(Modifier.height(12.dp))
             }
         }
+    }
+
+    if (showResetConfirm) {
+        ResetConfirmationDialog(
+            title = s.resetConfirmTitle,
+            message = s.resetConfirmMsg,
+            confirmText = s.resetConfirmBtn,
+            cancelText = s.cancel,
+            onConfirm = {
+                showResetConfirm = false
+                onReset()
+            },
+            onDismiss = { showResetConfirm = false }
+        )
     }
 }
 
@@ -533,30 +588,125 @@ private fun FinancingTermsSection(
             testTag = "input_admin"
         )
 
-        AppDropdownField(
-            label = s.tjhLabel,
-            selectedValue = input.tjhOption,
-            options = TjhOption.entries,
-            optionLabel = { s.tjhLabel(it) },
-            onOptionSelected = onTjhChange,
-            testTag = "dropdown_tjh"
-        )
+        val otherFeeVal = input.asuransiLainText.filter { it.isDigit() }.toLongOrNull() ?: 0L
+        val extraSummary = buildList {
+            if (input.tjhOption != TjhOption.NONE) add("TJH")
+            input.selectedRiders.forEach { add(s.riderShortLabel(it)) }
+            if (otherFeeVal > 0L) add(s.insuranceExtOtherShort)
+        }.let { items ->
+            if (items.isEmpty()) s.creditExtraInsNoneSummary else items.joinToString(" + ")
+        }
+        var extraInsExpanded by rememberSaveable { mutableStateOf(false) }
 
-        RiderMultiSelectField(
-            selectedRiders = input.selectedRiders,
-            wilayah = input.wilayah,
-            onToggleRider = onToggleRider,
-            onClearRiders = onClearRiders,
-            testTag = "dropdown_riders"
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    shape = MaterialTheme.shapes.medium
+                )
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f))
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .clickable { extraInsExpanded = !extraInsExpanded }
+                    .padding(vertical = 4.dp)
+                    .testTag("toggle_extra_insurance"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Shield,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Column {
+                        Text(
+                            text = s.creditExtraInsSectionTitle,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (!extraInsExpanded) {
+                            Text(
+                                text = extraSummary,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (extraSummary == s.creditExtraInsNoneSummary) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                } else {
+                                    MaterialTheme.colorScheme.primary
+                                },
+                                fontWeight = if (extraSummary == s.creditExtraInsNoneSummary) FontWeight.Normal else FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+                val extraChevronRotation by animateFloatAsState(
+                    targetValue = if (extraInsExpanded) 180f else 0f,
+                    animationSpec = ExpressiveMotion.iconSpin,
+                    label = "extra_ins_chevron"
+                )
+                Icon(
+                    imageVector = Icons.Rounded.ExpandMore,
+                    contentDescription = s.expandCollapse,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.graphicsLayer { rotationZ = extraChevronRotation }
+                )
+            }
 
-        RupiahTextField(
-            label = s.insuranceManualOtherLabel,
-            value = input.asuransiLainText,
-            onValueChange = onAsuransiLainChange,
-            placeholder = s.insuranceOtherPlaceholder,
-            testTag = "input_asuransi_lain"
-        )
+            AnimatedVisibility(
+                visible = extraInsExpanded,
+                enter = expandVertically(animationSpec = ExpressiveMotion.spatialDefault),
+                exit = shrinkVertically(animationSpec = ExpressiveMotion.spatialDefault)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp, bottom = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    AppDropdownField(
+                        label = s.tjhLabel,
+                        selectedValue = input.tjhOption,
+                        options = TjhOption.entries,
+                        optionLabel = { s.tjhLabel(it) },
+                        onOptionSelected = onTjhChange,
+                        testTag = "dropdown_tjh"
+                    )
+
+                    RiderMultiSelectField(
+                        selectedRiders = input.selectedRiders,
+                        wilayah = input.wilayah,
+                        onToggleRider = onToggleRider,
+                        onClearRiders = onClearRiders,
+                        testTag = "dropdown_riders"
+                    )
+
+                    RupiahTextField(
+                        label = s.insuranceManualOtherLabel,
+                        value = input.asuransiLainText,
+                        onValueChange = onAsuransiLainChange,
+                        placeholder = s.insuranceOtherPlaceholder,
+                        testTag = "input_asuransi_lain"
+                    )
+                }
+            }
+        }
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(

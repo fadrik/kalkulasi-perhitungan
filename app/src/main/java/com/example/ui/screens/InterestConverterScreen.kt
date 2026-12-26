@@ -57,8 +57,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,9 +81,12 @@ import com.example.domain.InstallmentTiming
 import com.example.domain.InterestConverter
 import com.example.ui.InterestConverterUiState
 import com.example.ui.components.DecimalTextField
+import com.example.ui.components.ResetConfirmationDialog
 import com.example.ui.components.SectionCard
 import com.example.ui.i18n.appStrings
+import com.example.ui.theme.ExpressiveMotion
 import com.example.ui.theme.JetBrainsMonoFamily
+import com.example.ui.theme.rememberExpressiveButtonShape
 import kotlinx.coroutines.launch
 
 private val QUICK_TENOR_MONTHS = listOf(12, 24, 36, 48, 60, 72)
@@ -106,6 +113,7 @@ fun InterestConverterScreen(
     val scope = rememberCoroutineScope()
     val input = uiState.input
     val result = uiState.result
+    var showResetConfirm by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -144,7 +152,7 @@ fun InterestConverterScreen(
                         )
                     }
                     IconButton(
-                        onClick = onReset,
+                        onClick = { showResetConfirm = true },
                         modifier = Modifier.testTag("interest_reset_button")
                     ) {
                         Icon(
@@ -318,9 +326,14 @@ fun InterestConverterScreen(
                         }
                     }
 
+                    val (calcShape, calcInteraction) = rememberExpressiveButtonShape(
+                        restRadius = 24.dp,
+                        pressedRadius = 12.dp
+                    )
                     Button(
                         onClick = onCalculate,
-                        shape = MaterialTheme.shapes.medium,
+                        shape = calcShape,
+                        interactionSource = calcInteraction,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary
@@ -349,7 +362,8 @@ fun InterestConverterScreen(
 
                 AnimatedVisibility(
                     visible = result != null,
-                    enter = fadeIn() + slideInVertically { it / 6 }
+                    enter = fadeIn(ExpressiveMotion.effectsDefault) +
+                        slideInVertically(ExpressiveMotion.spatialSlide) { it / 6 }
                 ) {
                     if (result != null) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -438,9 +452,14 @@ fun InterestConverterScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
+                                val (swapShape, swapInteraction) = rememberExpressiveButtonShape(
+                                    restRadius = 22.dp,
+                                    pressedRadius = 11.dp
+                                )
                                 OutlinedButton(
                                     onClick = onSwapWithResult,
-                                    shape = MaterialTheme.shapes.medium,
+                                    shape = swapShape,
+                                    interactionSource = swapInteraction,
                                     modifier = Modifier
                                         .weight(1f)
                                         .testTag("interest_swap_button")
@@ -459,6 +478,10 @@ fun InterestConverterScreen(
                                     )
                                 }
 
+                                val (copyShape, copyInteraction) = rememberExpressiveButtonShape(
+                                    restRadius = 22.dp,
+                                    pressedRadius = 11.dp
+                                )
                                 OutlinedButton(
                                     onClick = {
                                         val outLabel = if (result.mode == ConversionMode.FLAT_TO_EFF) s.interestEffAnnual else s.interestFlatAnnual
@@ -472,7 +495,8 @@ fun InterestConverterScreen(
                                             snackbarHostState.showSnackbar(s.interestCopiedMsg)
                                         }
                                     },
-                                    shape = MaterialTheme.shapes.medium,
+                                    shape = copyShape,
+                                    interactionSource = copyInteraction,
                                     modifier = Modifier
                                         .weight(1f)
                                         .testTag("interest_copy_button")
@@ -498,5 +522,19 @@ fun InterestConverterScreen(
                 Spacer(Modifier.height(16.dp))
             }
         }
+    }
+
+    if (showResetConfirm) {
+        ResetConfirmationDialog(
+            title = s.resetConfirmTitle,
+            message = s.resetConfirmMsg,
+            confirmText = s.resetConfirmBtn,
+            cancelText = s.cancel,
+            onConfirm = {
+                showResetConfirm = false
+                onReset()
+            },
+            onDismiss = { showResetConfirm = false }
+        )
     }
 }

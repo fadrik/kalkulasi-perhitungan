@@ -29,7 +29,6 @@ import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.ZoomOutMap
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -270,7 +269,7 @@ fun PdfViewerDialog(
                                 modifier = Modifier.padding(24.dp)
                             )
                         }
-                        isLoading -> CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                        isLoading -> ExpressiveLoadingIndicator(contained = true)
                         renderedBitmap != null -> {
                             Surface(
                                 shadowElevation = 6.dp,

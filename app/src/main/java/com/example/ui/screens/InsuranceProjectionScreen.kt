@@ -5,6 +5,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -43,6 +45,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,12 +73,13 @@ import com.example.model.Wilayah
 import com.example.ui.InsuranceProjectionUiState
 import com.example.ui.components.AppDropdownField
 import com.example.ui.components.InsuranceTypeBadge
+import com.example.ui.components.ResetConfirmationDialog
 import com.example.ui.components.RiderMultiSelectField
 import com.example.ui.components.RupiahTextField
 import com.example.ui.components.SectionCard
 import com.example.ui.i18n.appStrings
-import com.example.ui.theme.AccentCyan
-import com.example.ui.theme.AmberTlo
+import com.example.ui.theme.ExpressiveMotion
+import com.example.ui.theme.rememberExpressiveButtonShape
 
 private val TENOR_YEARS = (1..8).toList()
 
@@ -99,6 +106,7 @@ fun InsuranceProjectionScreen(
     val s = appStrings()
     val input = uiState.input
     val result = uiState.result
+    var showResetConfirm by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -152,12 +160,12 @@ fun InsuranceProjectionScreen(
                             Icon(
                                 imageVector = Icons.Rounded.Share,
                                 contentDescription = s.share,
-                                tint = AccentCyan
+                                tint = MaterialTheme.colorScheme.primary
                             )
                         }
                     }
                     IconButton(
-                        onClick = onReset,
+                        onClick = { showResetConfirm = true },
                         modifier = Modifier.testTag("insurance_reset_button")
                     ) {
                         Icon(
@@ -266,9 +274,14 @@ fun InsuranceProjectionScreen(
 
                     Spacer(Modifier.height(4.dp))
 
+                    val (calcShape, calcInteraction) = rememberExpressiveButtonShape(
+                        restRadius = 24.dp,
+                        pressedRadius = 12.dp
+                    )
                     Button(
                         onClick = onCalculate,
-                        shape = MaterialTheme.shapes.medium,
+                        shape = calcShape,
+                        interactionSource = calcInteraction,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary
@@ -297,29 +310,23 @@ fun InsuranceProjectionScreen(
 
                 AnimatedVisibility(
                     visible = result != null,
-                    enter = fadeIn() + slideInVertically { it / 6 }
+                    enter = fadeIn(ExpressiveMotion.effectsDefault) +
+                        slideInVertically(ExpressiveMotion.spatialSlide) { it / 6 }
                 ) {
                     if (result != null) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            // Dual Total Cards
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                val accent = com.example.ui.theme.LocalAccentColor.current
-                                TotalProjectionCard(
-                                    label = s.insuranceTotalAllRisk(result.tenorTahun),
-                                    value = CreditCalculator.formatRupiah(result.totalAllRisk),
-                                    colors = listOf(accent.primaryLight, accent.primaryLightEnd),
-                                    modifier = Modifier.weight(1f)
+                            InsuranceSummaryGradientCard(
+                                title = s.insuranceSummaryTitle(result.tenorTahun),
+                                regionLabel = result.input.wilayah.shortLabel,
+                                totalAllRiskLabel = s.insuranceTotalAllRisk(result.tenorTahun),
+                                totalAllRiskValue = CreditCalculator.formatRupiah(result.totalAllRisk),
+                                totalTloLabel = s.insuranceTotalTlo(result.tenorTahun),
+                                totalTloValue = CreditCalculator.formatRupiah(result.totalTlo),
+                                totalDiffLabel = s.insuranceTotalDiffLabel,
+                                totalDiffValue = CreditCalculator.formatRupiah(
+                                    (result.totalAllRisk - result.totalTlo).coerceAtLeast(0.0)
                                 )
-                                TotalProjectionCard(
-                                    label = s.insuranceTotalTlo(result.tenorTahun),
-                                    value = CreditCalculator.formatRupiah(result.totalTlo),
-                                    colors = listOf(AmberTlo, Color(0xFFB45309)),
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
+                            )
 
                             // Yearly cards
                             result.years.forEach { yearItem ->
@@ -338,44 +345,137 @@ fun InsuranceProjectionScreen(
             }
         }
     }
+
+    if (showResetConfirm) {
+        ResetConfirmationDialog(
+            title = s.resetConfirmTitle,
+            message = s.resetConfirmMsg,
+            confirmText = s.resetConfirmBtn,
+            cancelText = s.cancel,
+            onConfirm = {
+                showResetConfirm = false
+                onReset()
+            },
+            onDismiss = { showResetConfirm = false }
+        )
+    }
 }
 
 @Composable
-private fun TotalProjectionCard(
-    label: String,
-    value: String,
-    colors: List<Color>,
-    modifier: Modifier = Modifier
+private fun InsuranceSummaryGradientCard(
+    title: String,
+    regionLabel: String,
+    totalAllRiskLabel: String,
+    totalAllRiskValue: String,
+    totalTloLabel: String,
+    totalTloValue: String,
+    totalDiffLabel: String,
+    totalDiffValue: String
 ) {
+    val accent = com.example.ui.theme.LocalAccentColor.current
     Box(
-        modifier = modifier
-            .clip(MaterialTheme.shapes.large)
-            .background(Brush.linearGradient(colors = colors))
-            .padding(14.dp)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(
-                text = label.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.85f),
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.extraLarge)
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(accent.primaryLight, accent.primaryLightEnd)
+                )
             )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleMedium,
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+            .then(
+                if (accent == com.example.ui.theme.AppAccentColor.BLACK) {
+                    Modifier.border(
+                        width = 1.dp,
+                        color = Color.White.copy(alpha = 0.14f),
+                        shape = MaterialTheme.shapes.extraLarge
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            .padding(horizontal = 18.dp, vertical = 14.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(Modifier.width(8.dp))
+                Surface(
+                    color = Color.White.copy(alpha = 0.2f),
+                    shape = RoundedCornerShape(999.dp)
+                ) {
+                    Text(
+                        text = regionLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+            HorizontalDivider(color = Color.White.copy(alpha = 0.24f))
+
+            InsuranceSummaryRow(label = totalAllRiskLabel, value = totalAllRiskValue)
+            HorizontalDivider(color = Color.White.copy(alpha = 0.2f))
+
+            InsuranceSummaryRow(label = totalTloLabel, value = totalTloValue)
+            HorizontalDivider(color = Color.White.copy(alpha = 0.2f))
+
+            InsuranceSummaryRow(
+                label = totalDiffLabel,
+                value = totalDiffValue,
+                highlight = true
             )
         }
+    }
+}
+
+@Composable
+private fun InsuranceSummaryRow(
+    label: String,
+    value: String,
+    highlight: Boolean = false
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = if (highlight) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
+            fontWeight = if (highlight) FontWeight.Bold else FontWeight.Normal,
+            color = if (highlight) Color.White else Color.White.copy(alpha = 0.80f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(0.48f)
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = value,
+            style = if (highlight) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            color = Color.White,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            modifier = Modifier.weight(0.52f)
+        )
     }
 }
 

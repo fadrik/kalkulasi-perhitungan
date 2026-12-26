@@ -373,4 +373,20 @@ object IndonesianStrings : AppStrings {
     override val editorContrastLabel = "Kontras"
     override val editorCropHint = "Seret sudut kotak putih di atas untuk memotong pinggiran dokumen."
     override val editorFullCropBtn = "Penuh"
+
+    // Form Collapse, Reset Guard, Search & Insurance Summary
+    override val creditExtraInsSectionTitle = "Asuransi Tambahan (Opsional)"
+    override val creditExtraInsNoneSummary = "Tidak ada tambahan"
+    override val creditPhDefaultSummary = "Semua bayar di muka (ADDM)"
+    override val creditPhPackageCSummary = "Paket C: Asuransi Full Masuk PH"
+    override val resetConfirmTitle = "Reset Formulir?"
+    override val resetConfirmMsg = "Semua isian pada halaman ini akan dikembalikan ke pengaturan awal."
+    override val resetConfirmBtn = "Ya, Reset"
+    override val pdfHistorySearchPlaceholder = "Cari riwayat PDF..."
+    override val pdfHistorySearchEmpty: (String) -> String = { "Tidak ada file PDF yang cocok dengan \"$it\"." }
+    override val scannerSearchPlaceholder = "Cari dokumen tersimpan..."
+    override val scannerSearchEmpty: (String) -> String = { "Tidak ada dokumen yang cocok dengan \"$it\"." }
+    override val clearSearchDesc = "Hapus pencarian"
+    override val insuranceSummaryTitle: (Int) -> String = { "Ringkasan Proyeksi ($it Tahun)" }
+    override val insuranceTotalDiffLabel = "Selisih Total Premi"
 }
