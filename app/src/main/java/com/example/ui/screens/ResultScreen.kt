@@ -9,9 +9,11 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,6 +61,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -76,6 +79,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -100,6 +105,9 @@ import java.io.File
 @Composable
 fun ResultScreen(
     result: CreditSimulationResult,
+    availableTenorYears: List<Int> = emptyList(),
+    selectedTenorYear: Int = result.tenorTahun,
+    onSelectTenorYear: (Int) -> Unit = {},
     onBackToInput: () -> Unit,
     onOpenAiAssistant: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -218,7 +226,12 @@ fun ResultScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 // Single seamless gradient Summary Table Card
-                SummaryTableCard(result = result)
+                SummaryTableCard(
+                    result = result,
+                    availableTenorYears = availableTenorYears,
+                    selectedTenorYear = selectedTenorYear,
+                    onSelectTenorYear = onSelectTenorYear
+                )
 
                 // 4 Breakdown Accordion Cards
                 ExpandableBreakdownCard(
@@ -330,7 +343,7 @@ fun ResultScreen(
                     ) {
                         val coverageLabel = s.insuranceCoverageWithExtrasLabel(
                             jenis = result.input.jenisAsuransi,
-                            hasTjh = result.tjhPerTahun > 0.0,
+                            hasTjh = result.hasSelectedTjh,
                             riders = result.selectedRiders,
                             hasManualOther = result.asuransiLainPerTahun > 0.0
                         )
@@ -383,14 +396,26 @@ fun ResultScreen(
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(
-                                    text = CreditCalculator.formatRupiah(item.premi),
+                                    text = if (result.isFreeInsurance && item.premi <= 0.0) {
+                                        s.resultFreeInsuranceValue
+                                    } else {
+                                        CreditCalculator.formatRupiah(item.premi)
+                                    },
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    color = if (result.isFreeInsurance && item.premi <= 0.0) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    },
                                     maxLines = 1
                                 )
                                 Text(
-                                    text = s.resultRateLabel(CreditCalculator.formatPercent(item.totalRate * 100)),
+                                    text = when {
+                                        result.isFreeInsurance && item.premi <= 0.0 -> s.resultFreeInsuranceRateLabel
+                                        result.isFreeInsurance -> "${s.resultFreeLabel} + ${s.resultRateLabel(CreditCalculator.formatPercent(item.riderRate * 100))}"
+                                        else -> s.resultRateLabel(CreditCalculator.formatPercent(item.totalRate * 100))
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1
@@ -406,10 +431,11 @@ fun ResultScreen(
                             riderSummary
                         )
                     }
-                    if (result.tjhPerTahun > 0.0) {
+                    if (result.hasSelectedTjh) {
                         DetailLine(
                             s.resultTjhPerYear,
-                            CreditCalculator.formatRupiah(result.tjhPerTahun)
+                            if (result.isFreeInsurance) s.resultFreeInsuranceValue
+                            else CreditCalculator.formatRupiah(result.tjhPerTahun)
                         )
                     }
                     if (result.asuransiLainPerTahun > 0.0) {
@@ -419,7 +445,11 @@ fun ResultScreen(
                         )
                     }
                     FormulaBox(
-                        text = s.resultTotalInsOnlyFormula(CreditCalculator.formatRupiah(result.totalPremiAsuransi))
+                        text = if (result.isFreeInsurance && result.totalPremiAsuransi <= 0.0) {
+                            s.resultFreeInsuranceFormula
+                        } else {
+                            s.resultTotalInsOnlyFormula(CreditCalculator.formatRupiah(result.totalPremiAsuransi))
+                        }
                     )
                 }
 
@@ -431,15 +461,18 @@ fun ResultScreen(
                     testTag = "card_breakdown_tdp"
                 ) {
                     DetailLine(s.resultPureDpLabel, CreditCalculator.formatRupiah(result.details.dpMurni))
-                    val labelAsuTdp = if (result.tjhPerTahun > 0.0) {
-                        s.resultInsTdpWithTjh(CreditCalculator.formatRupiah(result.tjhPerTahun))
-                    } else {
-                        s.resultInsTdpUpfront
+                    val labelAsuTdp = when {
+                        result.isFreeInsurance && result.hasSelectedTjh -> s.resultInsTdpWithTjh(s.resultFreeLabel)
+                        result.tjhPerTahun > 0.0 -> s.resultInsTdpWithTjh(CreditCalculator.formatRupiah(result.tjhPerTahun))
+                        else -> s.resultInsTdpUpfront
                     }
                     DetailLine(
                         labelAsuTdp,
-                        if (result.isFullAsuPH) s.resultInPhZero
-                        else CreditCalculator.formatRupiah(result.details.asuransiUpfront)
+                        when {
+                            result.isFreeInsurance && result.details.asuransiUpfront <= 0.0 -> s.resultFreeInsuranceValue
+                            result.isFullAsuPH -> s.resultInPhZero
+                            else -> CreditCalculator.formatRupiah(result.details.asuransiUpfront)
+                        }
                     )
                     DetailLine(
                         "${s.resultTableProvision} ${if (result.input.provisiMasukPH) s.resultInPhTag else s.resultPayUpfrontTag}",
@@ -693,7 +726,12 @@ fun ResultScreen(
 }
 
 @Composable
-private fun SummaryTableCard(result: CreditSimulationResult) {
+private fun SummaryTableCard(
+    result: CreditSimulationResult,
+    availableTenorYears: List<Int> = emptyList(),
+    selectedTenorYear: Int = result.tenorTahun,
+    onSelectTenorYear: (Int) -> Unit = {}
+) {
     val s = appStrings()
     val accent = com.example.ui.theme.LocalAccentColor.current
     Box(
@@ -722,7 +760,7 @@ private fun SummaryTableCard(result: CreditSimulationResult) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 12.dp),
+                    .padding(bottom = if (availableTenorYears.size > 1) 6.dp else 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -750,6 +788,61 @@ private fun SummaryTableCard(result: CreditSimulationResult) {
                     )
                 }
             }
+            if (availableTenorYears.size > 1) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = s.resultTenorSelectorLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.80f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        availableTenorYears.forEach { year ->
+                            val isSelected = year == selectedTenorYear
+                            Box(
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .clickable { onSelectTenorYear(year) }
+                                    .semantics { selected = isSelected }
+                                    .testTag("result_tenor_btn_$year"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Surface(
+                                    color = if (isSelected) Color.White else Color.White.copy(alpha = 0.16f),
+                                    shape = RoundedCornerShape(999.dp),
+                                    border = if (isSelected) null else BorderStroke(
+                                        width = 1.dp,
+                                        color = Color.White.copy(alpha = 0.28f)
+                                    )
+                                ) {
+                                    Text(
+                                        text = s.tenorPillLabel(year),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (isSelected) accent.primaryLight else Color.White,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             HorizontalDivider(color = Color.White.copy(alpha = 0.24f))
 
             TableRow(s.resultTablePackage, s.paketLabel(result.input.paket))
@@ -775,7 +868,7 @@ private fun SummaryTableCard(result: CreditSimulationResult) {
             ) {
                 val coverageLabel = s.insuranceCoverageWithExtrasLabel(
                     jenis = result.input.jenisAsuransi,
-                    hasTjh = result.tjhPerTahun > 0.0,
+                    hasTjh = result.hasSelectedTjh,
                     riders = result.selectedRiders,
                     hasManualOther = result.asuransiLainPerTahun > 0.0
                 )
@@ -804,7 +897,12 @@ private fun SummaryTableCard(result: CreditSimulationResult) {
 
             TableRow(
                 label = s.insuranceTableLabel(result.isFullAsuPH, !result.isFullAsuPH && result.input.asuransiMasukPH && result.tenorTahun > 1),
-                value = if (result.isFullAsuPH) s.resultZeroInPh else CreditCalculator.formatRupiah(result.asuransiTampilNominal)
+                value = when {
+                    result.isFreeInsurance && result.asuransiTampilNominal <= 0.0 -> s.resultFreeInsuranceValue
+                    result.isFreeInsurance -> s.resultFreePlusExtras(CreditCalculator.formatRupiah(result.asuransiTampilNominal))
+                    result.isFullAsuPH -> s.resultZeroInPh
+                    else -> CreditCalculator.formatRupiah(result.asuransiTampilNominal)
+                }
             )
 
             SplitTableRow(

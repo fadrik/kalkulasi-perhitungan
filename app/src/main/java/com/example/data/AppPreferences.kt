@@ -18,6 +18,7 @@ import com.example.model.Wilayah
 import com.example.ui.i18n.AppLanguage
 import com.example.ui.theme.AppAccentColor
 import com.example.ui.theme.ThemeMode
+import org.json.JSONObject
 
 class AppPreferences(context: Context) {
 
@@ -89,6 +90,8 @@ class AppPreferences(context: Context) {
             jenisAsuransi = jenisAsuransi,
             bungaText = prefs.getString(KEY_CR_BUNGA, "0") ?: "0",
             provisiText = prefs.getString(KEY_CR_PROVISI, "0") ?: "0",
+            bungaPerTenor = decodeRateMap(prefs.getString(KEY_CR_BUNGA_MAP, null)),
+            provisiPerTenor = decodeRateMap(prefs.getString(KEY_CR_PROVISI_MAP, null)),
             adminText = prefs.getString(KEY_CR_ADMIN, "0") ?: "0",
             tjhOption = tjhOption,
             selectedRiders = riders,
@@ -119,6 +122,8 @@ class AppPreferences(context: Context) {
             .putString(KEY_CR_ASURANSI, input.jenisAsuransi.name)
             .putString(KEY_CR_BUNGA, input.bungaText)
             .putString(KEY_CR_PROVISI, input.provisiText)
+            .putString(KEY_CR_BUNGA_MAP, encodeRateMap(input.bungaPerTenor))
+            .putString(KEY_CR_PROVISI_MAP, encodeRateMap(input.provisiPerTenor))
             .putString(KEY_CR_ADMIN, input.adminText)
             .putString(KEY_CR_TJH, input.tjhOption.name)
             .putString(KEY_CR_RIDERS, ridersStr)
@@ -145,6 +150,8 @@ class AppPreferences(context: Context) {
             .remove(KEY_CR_ASURANSI)
             .remove(KEY_CR_BUNGA)
             .remove(KEY_CR_PROVISI)
+            .remove(KEY_CR_BUNGA_MAP)
+            .remove(KEY_CR_PROVISI_MAP)
             .remove(KEY_CR_ADMIN)
             .remove(KEY_CR_TJH)
             .remove(KEY_CR_RIDERS)
@@ -250,6 +257,30 @@ class AppPreferences(context: Context) {
         return runCatching { enumValueOf<T>(name) }.getOrDefault(default)
     }
 
+    private fun encodeRateMap(map: Map<Int, String>): String {
+        if (map.isEmpty()) return ""
+        val obj = JSONObject()
+        map.forEach { (year, value) ->
+            obj.put(year.toString(), value)
+        }
+        return obj.toString()
+    }
+
+    private fun decodeRateMap(raw: String?): Map<Int, String> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        return runCatching {
+            val obj = JSONObject(raw)
+            val result = linkedMapOf<Int, String>()
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val year = key.toIntOrNull() ?: continue
+                result[year] = obj.optString(key, "0")
+            }
+            result.toMap()
+        }.getOrDefault(emptyMap())
+    }
+
     companion object {
         private const val PREFS_NAME = "simulasi_kredit_prefs_v3"
         private const val KEY_THEME_MODE = "theme_mode"
@@ -266,6 +297,8 @@ class AppPreferences(context: Context) {
         private const val KEY_CR_ASURANSI = "cr_asuransi"
         private const val KEY_CR_BUNGA = "cr_bunga"
         private const val KEY_CR_PROVISI = "cr_provisi"
+        private const val KEY_CR_BUNGA_MAP = "cr_bunga_map"
+        private const val KEY_CR_PROVISI_MAP = "cr_provisi_map"
         private const val KEY_CR_ADMIN = "cr_admin"
         private const val KEY_CR_TJH = "cr_tjh"
         private const val KEY_CR_RIDERS = "cr_riders"

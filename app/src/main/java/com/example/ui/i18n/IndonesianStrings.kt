@@ -137,6 +137,12 @@ object IndonesianStrings : AppStrings {
     override val asuransiPhLabel = "Asuransi masuk Pokok Hutang"
     override val asuransiPhFullHelper = "Otomatis full semua tahun (Paket C PC)"
     override val asuransiPhPartialHelper = "Tahun 2 s/d akhir tenor masuk PH"
+    override val asuransiPhFreeHelper = "Gratis asuransi pada Paket Smartcash"
+    override val smartcashSummaryNotice = "Smartcash: Tenor 1 tahun (ADDM), bunga 0%, gratis asuransi All Risk / TLO & TJH (asuransi tambahan/lain tetap dihitung)."
+    override val smartcashTenorHelper = "Khusus 1 tahun (12 bulan)"
+    override val smartcashInsuranceHelper = "Gratis asuransi & TJH (pilih All Risk atau TLO, tanpa Kombinasi)"
+    override val smartcashTjhFreeHelper = "TJH gratis untuk Paket Smartcash (perluasan & asuransi lain tetap dihitung)"
+    override val smartcashRateHelper = "Bunga tetap 0% untuk Paket Smartcash"
     override val addbLabel = "ADDB (Angsuran Dibayar Di Belakang)"
     override val addbEnabledHelper = "Aktifkan bila angsuran ke-1 tidak masuk TDP"
     override val addbDisabledHelper = "Nonaktif untuk Smartcash 12 bulan"
@@ -155,6 +161,11 @@ object IndonesianStrings : AppStrings {
     override val financingSectionSubtitle = "Bunga, biaya tambahan, dan target perhitungan"
     override val interestLabel = "Bunga"
     override val provisionLabel = "Provisi"
+    override val interestAndProvisionPerTenorTitle = "Bunga & Provisi per Tenor"
+    override val interestShortLabel = "Bunga (%)"
+    override val provisionShortLabel = "Provisi (%)"
+    override val tenorPillLabel: (Int) -> String = { "$it th" }
+    override val resultTenorSelectorLabel = "Tampilkan Tenor"
     override val adminFeeLabel = "Biaya Admin"
     override val tjhLabel = "TJH (Tanggung Jawab Hukum)"
     override val otherInsuranceLabel = "Asuransi Lain (per Tahun)"
@@ -232,6 +243,11 @@ object IndonesianStrings : AppStrings {
     override val resultTableInstallmentVal: (String, Int) -> String = { amt, mo -> "$amt x $mo Bulan" }
     override val resultInPhParenthetical = "(Masuk PH)"
     override val resultZeroInPh = "Rp 0 (Masuk PH)"
+    override val resultFreeLabel = "Gratis"
+    override val resultFreeInsuranceValue = "Gratis (Rp 0)"
+    override val resultFreePlusExtras: (String) -> String = { "Gratis (+ $it)" }
+    override val resultFreeInsuranceRateLabel = "Gratis (Smartcash)"
+    override val resultFreeInsuranceFormula = "Total Premi Asuransi:\nGratis (Rp 0 - Paket Smartcash)"
     override val resultPdfDocTitle: (String) -> String = { "Simulasi Kredit - $it" }
 
     // Interest Converter

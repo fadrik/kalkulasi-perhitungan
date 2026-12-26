@@ -256,7 +256,12 @@ object SimulationPdfExporter {
             PdfRow("Jenis Asuransi", result.keteranganJenisAsuransi),
             PdfRow(
                 result.asuransiLabelTabel,
-                if (result.isFullAsuPH) "Rp 0 (Masuk PH)" else CreditCalculator.formatRupiah(result.asuransiTampilNominal)
+                when {
+                    result.isFreeInsurance && result.asuransiTampilNominal <= 0.0 -> "Gratis (Rp 0)"
+                    result.isFreeInsurance -> "Gratis (+ ${CreditCalculator.formatRupiah(result.asuransiTampilNominal)})"
+                    result.isFullAsuPH -> "Rp 0 (Masuk PH)"
+                    else -> CreditCalculator.formatRupiah(result.asuransiTampilNominal)
+                }
             ),
             PdfRow(
                 "Provisi",
@@ -301,10 +306,26 @@ object SimulationPdfExporter {
             } else {
                 ""
             }
-            val label = "Tahun ${item.tahunKe} (${item.tipeLabel}$riderSuffix)  •  Rate ${CreditCalculator.formatPercent(item.totalRate * 100)}"
-            drawRow(label, CreditCalculator.formatRupiah(item.premi), idx, false)
+            val label = if (result.isFreeInsurance && item.premi <= 0.0) {
+                "Tahun ${item.tahunKe} (${item.tipeLabel})  •  Gratis (Smartcash)"
+            } else if (result.isFreeInsurance) {
+                "Tahun ${item.tahunKe} (${item.tipeLabel}$riderSuffix)  •  Base Gratis + Rider"
+            } else {
+                "Tahun ${item.tahunKe} (${item.tipeLabel}$riderSuffix)  •  Rate ${CreditCalculator.formatPercent(item.totalRate * 100)}"
+            }
+            val valueText = if (result.isFreeInsurance && item.premi <= 0.0) {
+                "Gratis (Rp 0)"
+            } else {
+                CreditCalculator.formatRupiah(item.premi)
+            }
+            drawRow(label, valueText, idx, false)
         }
-        drawRow("Total Premi Asuransi (diluar TJH/Lain Manual)", CreditCalculator.formatRupiah(result.totalPremiAsuransi), result.rincianAsuransi.size, true)
+        val totalInsPdfValue = if (result.isFreeInsurance && result.totalPremiAsuransi <= 0.0) {
+            "Gratis (Rp 0)"
+        } else {
+            CreditCalculator.formatRupiah(result.totalPremiAsuransi)
+        }
+        drawRow("Total Premi Asuransi (diluar TJH/Lain Manual)", totalInsPdfValue, result.rincianAsuransi.size, true)
 
         y += 20f
         val footerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

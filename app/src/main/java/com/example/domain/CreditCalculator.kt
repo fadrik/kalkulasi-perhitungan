@@ -232,17 +232,21 @@ object CreditCalculator {
             return Result.failure(IllegalArgumentException("Masukkan Harga OTR yang valid."))
         }
 
-        val tenorBulan = input.tenorBulan
+        val isSmartcash = input.isSmartcash
+        val tenorBulan = if (isSmartcash) 12 else input.tenorBulan
         val tenorTahun = tenorBulan / 12
-        val bungaPersenInput = parseDecimal(input.bungaText)
-        val provisiPersenInput = parseDecimal(input.provisiText)
+        val effectiveJenisAsuransi = input.effectiveJenisAsuransi
+        val bungaPersenInput = if (isSmartcash) 0.0 else parseDecimal(input.bungaForYear(tenorTahun))
+        val provisiPersenInput = parseDecimal(input.provisiForYear(tenorTahun))
         val bungaTahunan = bungaPersenInput / 100.0
         val provisiPersen = provisiPersenInput / 100.0
         val admin = parseRupiah(input.adminText)
-        val tjhPerTahun = input.tjhOption.nominal.toDouble()
+        val selectedTjh = input.tjhOption != com.example.model.TjhOption.NONE
+        val tjhPerTahun = if (isSmartcash) 0.0 else input.tjhOption.nominal.toDouble()
         val asuransiLainPerTahun = parseRupiah(input.asuransiLainText)
         val effectiveAdminPH = input.isAdminPhEnabled && input.adminMasukPH
-        val effectiveADDB = input.isAddbEnabled && input.pakaiADDB
+        val effectiveAsuPH = input.isAsuPhEnabled && input.asuransiMasukPH
+        val effectiveADDB = if (isSmartcash) false else input.isAddbEnabled && input.pakaiADDB
         val isFullAsuPH = input.isFullAsuPH
 
         // Validasi target untuk metode TDP / Angsuran
@@ -264,15 +268,15 @@ object CreditCalculator {
 
         for (i in 0 until tenorTahun) {
             val tipeTahun = when {
-                input.jenisAsuransi == JenisAsuransi.KOMBINASI && i == 0 -> JenisAsuransi.ALL_RISK
-                input.jenisAsuransi == JenisAsuransi.KOMBINASI -> JenisAsuransi.TLO
-                else -> input.jenisAsuransi
+                effectiveJenisAsuransi == JenisAsuransi.KOMBINASI && i == 0 -> JenisAsuransi.ALL_RISK
+                effectiveJenisAsuransi == JenisAsuransi.KOMBINASI -> JenisAsuransi.TLO
+                else -> effectiveJenisAsuransi
             }
             val isAllRiskYear = tipeTahun == JenisAsuransi.ALL_RISK
-            val rate = getInsuranceRate(input.kategori, tipeTahun, otr, input.wilayah)
+            val rate = if (isSmartcash) 0.0 else getInsuranceRate(input.kategori, tipeTahun, otr, input.wilayah)
             val dep = depreciationSchedule.getOrElse(i) { 0.70 }
             val currentVal = otr * dep
-            val basePremi = currentVal * rate
+            val basePremi = if (isSmartcash) 0.0 else currentVal * rate
             val riderRate = activeRiders.sumOf {
                 if (isAllRiskYear) it.rateAllRisk(input.wilayah) else it.rateTlo(input.wilayah)
             }
@@ -306,13 +310,13 @@ object CreditCalculator {
                 val atDp0 = getCalculationDetails(
                     otr, 0.0, bungaTahunan, tenorBulan, provisiPersen, admin,
                     tjhPerTahun, asuransiLainPerTahun, effectiveADDB,
-                    input.asuransiMasukPH, effectiveAdminPH, input.provisiMasukPH,
+                    effectiveAsuPH, effectiveAdminPH, input.provisiMasukPH,
                     totalPremiAsuransi, premiTahunPertama, isFullAsuPH
                 )
                 val atDpFull = getCalculationDetails(
                     otr, otr, bungaTahunan, tenorBulan, provisiPersen, admin,
                     tjhPerTahun, asuransiLainPerTahun, effectiveADDB,
-                    input.asuransiMasukPH, effectiveAdminPH, input.provisiMasukPH,
+                    effectiveAsuPH, effectiveAdminPH, input.provisiMasukPH,
                     totalPremiAsuransi, premiTahunPertama, isFullAsuPH
                 )
                 val minTdp = minOf(atDp0.tdpMurni, atDpFull.tdpMurni)
@@ -338,7 +342,7 @@ object CreditCalculator {
                     val res = getCalculationDetails(
                         otr, mid, bungaTahunan, tenorBulan, provisiPersen, admin,
                         tjhPerTahun, asuransiLainPerTahun, effectiveADDB,
-                        input.asuransiMasukPH, effectiveAdminPH, input.provisiMasukPH,
+                        effectiveAsuPH, effectiveAdminPH, input.provisiMasukPH,
                         totalPremiAsuransi, premiTahunPertama, isFullAsuPH
                     )
                     if (res.tdpMurni < target) low = mid else high = mid
@@ -350,13 +354,13 @@ object CreditCalculator {
                 val atDp0 = getCalculationDetails(
                     otr, 0.0, bungaTahunan, tenorBulan, provisiPersen, admin,
                     tjhPerTahun, asuransiLainPerTahun, effectiveADDB,
-                    input.asuransiMasukPH, effectiveAdminPH, input.provisiMasukPH,
+                    effectiveAsuPH, effectiveAdminPH, input.provisiMasukPH,
                     totalPremiAsuransi, premiTahunPertama, isFullAsuPH
                 )
                 val atDpFull = getCalculationDetails(
                     otr, otr, bungaTahunan, tenorBulan, provisiPersen, admin,
                     tjhPerTahun, asuransiLainPerTahun, effectiveADDB,
-                    input.asuransiMasukPH, effectiveAdminPH, input.provisiMasukPH,
+                    effectiveAsuPH, effectiveAdminPH, input.provisiMasukPH,
                     totalPremiAsuransi, premiTahunPertama, isFullAsuPH
                 )
                 val minAng = minOf(atDp0.angsuranMurni, atDpFull.angsuranMurni)
@@ -382,7 +386,7 @@ object CreditCalculator {
                     val res = getCalculationDetails(
                         otr, mid, bungaTahunan, tenorBulan, provisiPersen, admin,
                         tjhPerTahun, asuransiLainPerTahun, effectiveADDB,
-                        input.asuransiMasukPH, effectiveAdminPH, input.provisiMasukPH,
+                        effectiveAsuPH, effectiveAdminPH, input.provisiMasukPH,
                         totalPremiAsuransi, premiTahunPertama, isFullAsuPH
                     )
                     if (res.angsuranMurni > target) low = mid else high = mid
@@ -392,15 +396,18 @@ object CreditCalculator {
         }
 
         val effectiveInput = input.copy(
+            tenorBulan = tenorBulan,
+            jenisAsuransi = effectiveJenisAsuransi,
             selectedRiders = activeRiders.toSet(),
             adminMasukPH = effectiveAdminPH,
+            asuransiMasukPH = effectiveAsuPH,
             pakaiADDB = effectiveADDB
         )
 
         val details = getCalculationDetails(
             otr, dpFinal, bungaTahunan, tenorBulan, provisiPersen, admin,
             tjhPerTahun, asuransiLainPerTahun, effectiveADDB,
-            input.asuransiMasukPH, effectiveAdminPH, input.provisiMasukPH,
+            effectiveAsuPH, effectiveAdminPH, input.provisiMasukPH,
             totalPremiAsuransi, premiTahunPertama, isFullAsuPH
         )
 
@@ -411,28 +418,29 @@ object CreditCalculator {
         val hasExtraInsurance = asuransiLainPerTahun > 0.0 || activeRiders.isNotEmpty()
 
         val asuransiLabelTabel = when {
-            tjhPerTahun > 0.0 && hasExtraInsurance -> "Premi Asu, TJH & Lain"
-            tjhPerTahun > 0.0 -> "Premi Asu & TJH"
+            selectedTjh && hasExtraInsurance -> "Premi Asu, TJH & Lain"
+            selectedTjh -> "Premi Asu & TJH"
             hasExtraInsurance -> "Premi Asu & Lain"
             else -> "Premi Asuransi"
         }
 
         val asuransiTampilNominal = when {
             isFullAsuPH -> 0.0
-            input.asuransiMasukPH -> details.premiTahunPertama + tjhPerTahun + asuransiLainPerTahun
+            effectiveAsuPH -> details.premiTahunPertama + tjhPerTahun + asuransiLainPerTahun
             else -> totalPremiAsuransi + (tjhPerTahun * tenorTahun) + (asuransiLainPerTahun * tenorTahun)
         }
 
         val asuransiStatusRingkas = when {
+            isSmartcash -> "Gratis Asuransi & TJH (1 Thn)"
             isFullAsuPH -> "Masuk PH (Full $tenorTahun Thn)"
-            input.asuransiMasukPH && tenorTahun > 1 -> "Thn 1 di Depan, Thn 2-$tenorTahun Masuk PH"
-            input.asuransiMasukPH -> "Bayar di Depan ($tenorTahun Thn)"
+            effectiveAsuPH && tenorTahun > 1 -> "Thn 1 di Depan, Thn 2-$tenorTahun Masuk PH"
+            effectiveAsuPH -> "Bayar di Depan ($tenorTahun Thn)"
             else -> "Bayar di Depan (Full $tenorTahun Thn)"
         }
 
         val (keteranganLengkap, keteranganSingkat) = buildInsuranceDescriptions(
-            jenis = input.jenisAsuransi,
-            tjhPerTahun = tjhPerTahun,
+            jenis = effectiveJenisAsuransi,
+            hasTjh = selectedTjh,
             activeRiders = activeRiders,
             asuransiLainPerTahun = asuransiLainPerTahun
         )
@@ -467,9 +475,34 @@ object CreditCalculator {
         return Result.success(draftResult.copy(shareText = buildDetailedShareText(draftResult)))
     }
 
+    fun calculateAllTenors(input: CreditSimulationInput): Result<Map<Int, CreditSimulationResult>> {
+        val maxYear = if (input.isSmartcash) 1 else input.tenorTahun
+        val primaryResult = calculate(
+            input.copy(
+                tenorBulan = maxYear * 12,
+                bungaText = input.effectiveBungaForYear(maxYear),
+                provisiText = input.provisiForYear(maxYear)
+            )
+        ).getOrElse { return Result.failure(it) }
+
+        val results = linkedMapOf<Int, CreditSimulationResult>()
+        for (year in 1 until maxYear) {
+            val yearInput = input.copy(
+                tenorBulan = year * 12,
+                bungaText = input.bungaForYear(year),
+                provisiText = input.provisiForYear(year)
+            )
+            calculate(yearInput).onSuccess { res ->
+                results[year] = res
+            }
+        }
+        results[maxYear] = primaryResult
+        return Result.success(results)
+    }
+
     private fun buildInsuranceDescriptions(
         jenis: JenisAsuransi,
-        tjhPerTahun: Double,
+        hasTjh: Boolean,
         activeRiders: List<com.example.model.InsuranceRider>,
         asuransiLainPerTahun: Double
     ): Pair<String, String> {
@@ -479,7 +512,7 @@ object CreditCalculator {
             JenisAsuransi.KOMBINASI -> "Kombinasi"
         }
         val extras = buildList {
-            if (tjhPerTahun > 0.0) add("TJH")
+            if (hasTjh) add("TJH")
             activeRiders.forEach { add(it.shortLabel) }
             if (asuransiLainPerTahun > 0.0) add("Asuransi Lain")
         }
@@ -500,10 +533,11 @@ object CreditCalculator {
         appendLine("*DP Murni* : ${formatPercent(result.dpPersenAktual)} ${formatRupiah(result.details.dpMurni)}")
         appendLine("*Tenor* : ${result.tenorTahun} Tahun")
         appendLine("*Jenis Asuransi* : ${result.keteranganJenisAsuransi}")
-        val asuransiText = if (result.isFullAsuPH) {
-            "Rp 0 (Masuk PH)"
-        } else {
-            formatRupiah(result.asuransiTampilNominal)
+        val asuransiText = when {
+            result.isFreeInsurance && result.asuransiTampilNominal <= 0.0 -> "Gratis (Rp 0)"
+            result.isFreeInsurance -> "Gratis (+ Tambahan ${formatRupiah(result.asuransiTampilNominal)})"
+            result.isFullAsuPH -> "Rp 0 (Masuk PH)"
+            else -> formatRupiah(result.asuransiTampilNominal)
         }
         appendLine("*${result.asuransiLabelTabel}* : $asuransiText")
         val adminText = if (result.input.adminMasukPH) {

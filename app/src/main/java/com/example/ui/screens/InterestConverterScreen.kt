@@ -89,7 +89,7 @@ import com.example.ui.theme.JetBrainsMonoFamily
 import com.example.ui.theme.rememberExpressiveButtonShape
 import kotlinx.coroutines.launch
 
-private val QUICK_TENOR_MONTHS = listOf(12, 24, 36, 48, 60, 72)
+private val QUICK_TENOR_MONTHS = listOf(12, 24, 36, 48, 60, 72, 84)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

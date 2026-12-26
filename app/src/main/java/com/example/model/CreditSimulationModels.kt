@@ -131,6 +131,8 @@ enum class InsuranceRider(
         }
 }
 
+const val MAX_CREDIT_TENOR_YEARS = 7
+
 data class CreditSimulationInput(
     val paket: PaketKredit = PaketKredit.PAKET_A,
     val wilayah: Wilayah = Wilayah.WILAYAH_3,
@@ -141,6 +143,8 @@ data class CreditSimulationInput(
     val jenisAsuransi: JenisAsuransi = JenisAsuransi.ALL_RISK,
     val bungaText: String = "0",
     val provisiText: String = "0",
+    val bungaPerTenor: Map<Int, String> = emptyMap(),
+    val provisiPerTenor: Map<Int, String> = emptyMap(),
     val adminText: String = "0",
     val tjhOption: TjhOption = TjhOption.NONE,
     val selectedRiders: Set<InsuranceRider> = emptySet(),
@@ -154,9 +158,27 @@ data class CreditSimulationInput(
     val asuransiMasukPH: Boolean = false,
     val pakaiADDB: Boolean = false
 ) {
+    val tenorTahun: Int get() = (tenorBulan / 12).coerceIn(1, MAX_CREDIT_TENOR_YEARS)
+    val isSmartcash: Boolean get() = paket == PaketKredit.SMARTCASH
     val isAdminPhEnabled: Boolean get() = paket == PaketKredit.PAKET_C
-    val isAddbEnabled: Boolean get() = !(paket == PaketKredit.SMARTCASH && tenorBulan == 12)
+    val isAsuPhEnabled: Boolean get() = !isSmartcash
+    val isAddbEnabled: Boolean get() = !(isSmartcash && tenorBulan == 12)
     val isFullAsuPH: Boolean get() = paket == PaketKredit.PAKET_C && kategori == KategoriKendaraan.PC
+    val effectiveJenisAsuransi: JenisAsuransi
+        get() = if (isSmartcash && jenisAsuransi == JenisAsuransi.KOMBINASI) JenisAsuransi.ALL_RISK else jenisAsuransi
+
+    fun bungaForYear(year: Int): String {
+        bungaPerTenor[year]?.let { return it }
+        return if (bungaPerTenor.isEmpty()) bungaText else "0"
+    }
+
+    fun effectiveBungaForYear(year: Int): String =
+        if (isSmartcash) "0" else bungaForYear(year)
+
+    fun provisiForYear(year: Int): String {
+        provisiPerTenor[year]?.let { return it }
+        return if (provisiPerTenor.isEmpty()) provisiText else "0"
+    }
 }
 
 data class YearlyInsuranceDetail(
@@ -224,6 +246,12 @@ data class CreditSimulationResult(
 
     val skemaPembayaranSingkat: String
         get() = if (input.pakaiADDB) "ADDB" else "ADDM"
+
+    val isFreeInsurance: Boolean
+        get() = input.paket == PaketKredit.SMARTCASH
+
+    val hasSelectedTjh: Boolean
+        get() = input.tjhOption != TjhOption.NONE
 
     val unitDisplay: String
         get() = input.namaUnit.trim().ifEmpty { "-" }

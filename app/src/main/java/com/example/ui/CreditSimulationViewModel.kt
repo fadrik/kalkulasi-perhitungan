@@ -9,6 +9,7 @@ import com.example.model.CreditSimulationResult
 import com.example.model.InsuranceRider
 import com.example.model.JenisAsuransi
 import com.example.model.KategoriKendaraan
+import com.example.model.MAX_CREDIT_TENOR_YEARS
 import com.example.model.MAX_INSURANCE_RIDERS
 import com.example.model.MetodePerhitungan
 import com.example.model.PaketKredit
@@ -28,10 +29,15 @@ data class CreditSimulationUiState(
     val input: CreditSimulationInput = CreditSimulationInput(),
     val currentScreen: AppScreen = AppScreen.INPUT,
     val result: CreditSimulationResult? = null,
+    val tenorResults: Map<Int, CreditSimulationResult> = emptyMap(),
+    val selectedResultTenorYear: Int? = null,
     val errorMessage: String? = null,
     val otrError: String? = null,
     val targetError: String? = null
-)
+) {
+    val activeResult: CreditSimulationResult?
+        get() = selectedResultTenorYear?.let { tenorResults[it] } ?: result
+}
 
 class CreditSimulationViewModel(
     private val prefs: AppPreferences? = null
@@ -54,15 +60,27 @@ class CreditSimulationViewModel(
 
     fun onPaketChange(paket: PaketKredit) {
         updateAndPersist { state ->
+            val isSmartcash = paket == PaketKredit.SMARTCASH
             val updatedAdminPH = if (paket == PaketKredit.PAKET_C) state.input.adminMasukPH else false
-            val updatedTenor = if (paket == PaketKredit.SMARTCASH) 12 else state.input.tenorBulan
-            val updatedADDB = if (paket == PaketKredit.SMARTCASH) false else state.input.pakaiADDB
+            val updatedAsuPH = if (isSmartcash) false else state.input.asuransiMasukPH
+            val updatedTenor = if (isSmartcash) 12 else state.input.tenorBulan
+            val updatedADDB = if (isSmartcash) false else state.input.pakaiADDB
+            val updatedJenis = if (isSmartcash && state.input.jenisAsuransi == JenisAsuransi.KOMBINASI) {
+                JenisAsuransi.ALL_RISK
+            } else {
+                state.input.jenisAsuransi
+            }
+            val targetYear = (updatedTenor / 12).coerceIn(1, MAX_CREDIT_TENOR_YEARS)
             state.copy(
                 input = state.input.copy(
                     paket = paket,
                     adminMasukPH = updatedAdminPH,
+                    asuransiMasukPH = updatedAsuPH,
                     tenorBulan = updatedTenor,
-                    pakaiADDB = updatedADDB
+                    jenisAsuransi = updatedJenis,
+                    pakaiADDB = updatedADDB,
+                    bungaText = if (isSmartcash) "0" else state.input.bungaForYear(targetYear),
+                    provisiText = state.input.provisiForYear(targetYear)
                 ),
                 errorMessage = null
             )
@@ -94,11 +112,15 @@ class CreditSimulationViewModel(
 
     fun onTenorChange(tenorBulan: Int) {
         updateAndPersist { state ->
-            val disableAddb = state.input.paket == PaketKredit.SMARTCASH && tenorBulan == 12
+            val effectiveTenor = if (state.input.isSmartcash) 12 else tenorBulan
+            val disableAddb = state.input.isSmartcash && effectiveTenor == 12
+            val targetYear = (effectiveTenor / 12).coerceIn(1, MAX_CREDIT_TENOR_YEARS)
             state.copy(
                 input = state.input.copy(
-                    tenorBulan = tenorBulan,
-                    pakaiADDB = if (disableAddb) false else state.input.pakaiADDB
+                    tenorBulan = effectiveTenor,
+                    pakaiADDB = if (disableAddb) false else state.input.pakaiADDB,
+                    bungaText = if (state.input.isSmartcash) "0" else state.input.bungaForYear(targetYear),
+                    provisiText = state.input.provisiForYear(targetYear)
                 ),
                 errorMessage = null
             )
@@ -106,17 +128,67 @@ class CreditSimulationViewModel(
     }
 
     fun onJenisAsuransiChange(jenis: JenisAsuransi) {
-        updateAndPersist { it.copy(input = it.input.copy(jenisAsuransi = jenis), errorMessage = null) }
+        updateAndPersist { state ->
+            val effectiveJenis = if (state.input.isSmartcash && jenis == JenisAsuransi.KOMBINASI) {
+                JenisAsuransi.ALL_RISK
+            } else {
+                jenis
+            }
+            state.copy(input = state.input.copy(jenisAsuransi = effectiveJenis), errorMessage = null)
+        }
+    }
+
+    fun onBungaForYearChange(year: Int, raw: String) {
+        val safeYear = year.coerceIn(1, MAX_CREDIT_TENOR_YEARS)
+        val sanitized = sanitizeDecimalInput(raw)
+        updateAndPersist { state ->
+            if (state.input.isSmartcash) return@updateAndPersist state
+            val existing = state.input.bungaPerTenor
+            val baseMap = if (existing.isEmpty() && state.input.bungaText.isNotBlank() && state.input.bungaText != "0") {
+                (1..MAX_CREDIT_TENOR_YEARS).associateWith { state.input.bungaText }.toMutableMap()
+            } else {
+                existing.toMutableMap()
+            }
+            baseMap[safeYear] = sanitized
+            val activeText = baseMap[state.input.tenorTahun] ?: "0"
+            state.copy(
+                input = state.input.copy(
+                    bungaPerTenor = baseMap,
+                    bungaText = activeText
+                ),
+                errorMessage = null
+            )
+        }
+    }
+
+    fun onProvisiForYearChange(year: Int, raw: String) {
+        val safeYear = year.coerceIn(1, MAX_CREDIT_TENOR_YEARS)
+        val sanitized = sanitizeDecimalInput(raw)
+        updateAndPersist { state ->
+            val existing = state.input.provisiPerTenor
+            val baseMap = if (existing.isEmpty() && state.input.provisiText.isNotBlank() && state.input.provisiText != "0") {
+                (1..MAX_CREDIT_TENOR_YEARS).associateWith { state.input.provisiText }.toMutableMap()
+            } else {
+                existing.toMutableMap()
+            }
+            baseMap[safeYear] = sanitized
+            val activeText = baseMap[state.input.tenorTahun] ?: "0"
+            state.copy(
+                input = state.input.copy(
+                    provisiPerTenor = baseMap,
+                    provisiText = activeText
+                ),
+                errorMessage = null
+            )
+        }
     }
 
     fun onBungaChange(raw: String) {
-        val sanitized = sanitizeDecimalInput(raw)
-        updateAndPersist { it.copy(input = it.input.copy(bungaText = sanitized), errorMessage = null) }
+        onBungaForYearChange(_uiState.value.input.tenorTahun, raw)
     }
 
     fun onProvisiChange(raw: String) {
-        val sanitized = sanitizeDecimalInput(raw)
-        updateAndPersist { it.copy(input = it.input.copy(provisiText = sanitized), errorMessage = null) }
+        onProvisiForYearChange(_uiState.value.input.tenorTahun, raw)
     }
 
     fun onAdminChange(raw: String) {
@@ -208,7 +280,10 @@ class CreditSimulationViewModel(
     }
 
     fun onAsuransiMasukPhChange(checked: Boolean) {
-        updateAndPersist { it.copy(input = it.input.copy(asuransiMasukPH = checked)) }
+        updateAndPersist { state ->
+            if (!state.input.isAsuPhEnabled) state
+            else state.copy(input = state.input.copy(asuransiMasukPH = checked))
+        }
     }
 
     fun onPakaiAddbChange(checked: Boolean) {
@@ -251,11 +326,14 @@ class CreditSimulationViewModel(
 
         prefs?.saveCreditInput(current)
 
-        CreditCalculator.calculate(current)
-            .onSuccess { calcResult ->
+        CreditCalculator.calculateAllTenors(current)
+            .onSuccess { results ->
+                val primary = results[current.tenorTahun] ?: results.values.last()
                 _uiState.update {
                     it.copy(
-                        result = calcResult,
+                        result = primary,
+                        tenorResults = results,
+                        selectedResultTenorYear = primary.tenorTahun,
                         currentScreen = AppScreen.RESULT,
                         otrError = null,
                         targetError = null,
@@ -266,6 +344,16 @@ class CreditSimulationViewModel(
             .onFailure { err ->
                 _uiState.update { it.copy(errorMessage = err.message ?: "Gagal menghitung simulasi.") }
             }
+    }
+
+    fun onSelectResultTenorYear(year: Int) {
+        _uiState.update { state ->
+            val chosen = state.tenorResults[year] ?: return@update state
+            state.copy(
+                selectedResultTenorYear = year,
+                result = chosen
+            )
+        }
     }
 
     fun onBackToInput() {
@@ -283,10 +371,14 @@ class CreditSimulationViewModel(
         openResultScreen: Boolean = false
     ) {
         prefs?.saveCreditInput(input)
+        val allResults = CreditCalculator.calculateAllTenors(input)
+            .getOrElse { emptyMap() } + (result.tenorTahun to result)
         _uiState.update { state ->
             state.copy(
                 input = input,
                 result = result,
+                tenorResults = allResults,
+                selectedResultTenorYear = result.tenorTahun,
                 currentScreen = if (openResultScreen) AppScreen.RESULT else state.currentScreen,
                 otrError = null,
                 targetError = null,
@@ -297,7 +389,7 @@ class CreditSimulationViewModel(
 
     fun openResultScreen() {
         _uiState.update { state ->
-            if (state.result != null) state.copy(currentScreen = AppScreen.RESULT) else state
+            if (state.activeResult != null) state.copy(currentScreen = AppScreen.RESULT) else state
         }
     }
 

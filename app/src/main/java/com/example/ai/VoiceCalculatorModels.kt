@@ -62,7 +62,7 @@ data class AiParsedOutcome(
     val calculatedAction: AiCalculationAction?
 )
 
-private val VALID_CREDIT_TENORS = listOf(12, 24, 36, 48, 60, 72, 84, 96)
+private val VALID_CREDIT_TENORS = listOf(12, 24, 36, 48, 60, 72, 84)
 
 private val CALC_ACTION_VERBS = listOf(
     "hitung", "hitungkan", "hitungin", "simulasi", "simulasikan",
@@ -109,7 +109,7 @@ fun buildVoiceCommandSchema(): Schema {
             "kategori" to Schema.enumeration(KategoriKendaraan.entries.map { it.name }),
             "namaUnit" to Schema.string(description = "Vehicle model name if mentioned, e.g., Avanza, Pajero"),
             "otr" to Schema.double(description = "Vehicle OTR price in Indonesian Rupiah, e.g. 300000000 for 300 juta"),
-            "tenorBulan" to Schema.integer(description = "Loan tenor in months (e.g., 12, 24, 36, 48, 60, 72, 84, 96)"),
+            "tenorBulan" to Schema.integer(description = "Loan tenor in months (12, 24, 36, 48, 60, 72, or 84 for 1 to 7 years)"),
             "jenisAsuransi" to Schema.enumeration(JenisAsuransi.entries.map { it.name }),
             "bungaTahunan" to Schema.double(description = "Annual flat interest rate percent, e.g. 4.5"),
             "provisiPersen" to Schema.double(description = "Provision percentage, e.g. 1.0"),
@@ -282,22 +282,40 @@ object AiCommandParser {
                 ?.roundToLong()?.toString()
                 ?: merged.otrText
 
+            val isSmartcash = paket == PaketKredit.SMARTCASH
             val rawTenor = creditObj.optIntOrNull("tenorBulan") ?: merged.tenorBulan
-            val snappedTenor = if (paket == PaketKredit.SMARTCASH) {
+            val snappedTenor = if (isSmartcash) {
                 12
             } else {
                 snapCreditTenor(rawTenor)
             }
 
-            val jenisAsuransi = creditObj.optEnum<JenisAsuransi>("jenisAsuransi") ?: merged.jenisAsuransi
-            val bungaText = creditObj.optDoubleOrNull("bungaTahunan")
+            val rawJenis = creditObj.optEnum<JenisAsuransi>("jenisAsuransi") ?: merged.jenisAsuransi
+            val jenisAsuransi = if (isSmartcash && rawJenis == JenisAsuransi.KOMBINASI) {
+                JenisAsuransi.ALL_RISK
+            } else {
+                rawJenis
+            }
+            val parsedBunga = creditObj.optDoubleOrNull("bungaTahunan")
                 ?.takeIf { it >= 0.0 }
                 ?.let(::formatDecimalClean)
-                ?: merged.bungaText
-            val provisiText = creditObj.optDoubleOrNull("provisiPersen")
+            val parsedProvisi = creditObj.optDoubleOrNull("provisiPersen")
                 ?.takeIf { it >= 0.0 }
                 ?.let(::formatDecimalClean)
-                ?: merged.provisiText
+            val targetYear = (snappedTenor / 12).coerceIn(1, 7)
+            val bungaText = if (isSmartcash) "0" else (parsedBunga ?: merged.bungaForYear(targetYear))
+            val provisiText = parsedProvisi ?: merged.provisiForYear(targetYear)
+            val bungaPerTenor = when {
+                isSmartcash -> merged.bungaPerTenor
+                parsedBunga != null && merged.bungaPerTenor.isNotEmpty() ->
+                    merged.bungaPerTenor + (targetYear to parsedBunga)
+                else -> merged.bungaPerTenor
+            }
+            val provisiPerTenor = when {
+                parsedProvisi != null && merged.provisiPerTenor.isNotEmpty() ->
+                    merged.provisiPerTenor + (targetYear to parsedProvisi)
+                else -> merged.provisiPerTenor
+            }
             val adminText = creditObj.optDoubleOrNull("admin")
                 ?.takeIf { it >= 0.0 }
                 ?.roundToLong()?.toString()
@@ -331,8 +349,12 @@ object AiCommandParser {
                 false
             }
             val provisiMasukPH = creditObj.optBoolOrNull("provisiMasukPH") ?: merged.provisiMasukPH
-            val asuransiMasukPH = creditObj.optBoolOrNull("asuransiMasukPH") ?: merged.asuransiMasukPH
-            val pakaiADDB = if (paket == PaketKredit.SMARTCASH && snappedTenor == 12) {
+            val asuransiMasukPH = if (isSmartcash) {
+                false
+            } else {
+                creditObj.optBoolOrNull("asuransiMasukPH") ?: merged.asuransiMasukPH
+            }
+            val pakaiADDB = if (isSmartcash && snappedTenor == 12) {
                 false
             } else {
                 creditObj.optBoolOrNull("pakaiADDB") ?: merged.pakaiADDB
@@ -348,6 +370,8 @@ object AiCommandParser {
                 jenisAsuransi = jenisAsuransi,
                 bungaText = bungaText,
                 provisiText = provisiText,
+                bungaPerTenor = bungaPerTenor,
+                provisiPerTenor = provisiPerTenor,
                 adminText = adminText,
                 tjhOption = tjhOption,
                 selectedRiders = riders,

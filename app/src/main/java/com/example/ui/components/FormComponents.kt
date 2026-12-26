@@ -372,19 +372,21 @@ fun <T> AppDropdownField(
     onOptionSelected: (T) -> Unit,
     modifier: Modifier = Modifier,
     testTag: String = "",
-    supportingText: String? = null
+    supportingText: String? = null,
+    enabled: Boolean = true
 ) {
     var expanded by remember { mutableStateOf(false) }
 
     ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = !expanded },
+        expanded = expanded && enabled,
+        onExpandedChange = { if (enabled) expanded = !expanded },
         modifier = modifier.fillMaxWidth()
     ) {
         OutlinedTextField(
             value = optionLabel(selectedValue),
             onValueChange = {},
             readOnly = true,
+            enabled = enabled,
             singleLine = true,
             label = {
                 Text(
@@ -393,7 +395,7 @@ fun <T> AppDropdownField(
                     overflow = TextOverflow.Ellipsis
                 )
             },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded && enabled) },
             supportingText = supportingText?.let { { Text(it) } },
             shape = MaterialTheme.shapes.medium,
             colors = OutlinedTextFieldDefaults.colors(
@@ -408,7 +410,7 @@ fun <T> AppDropdownField(
         )
 
         ExposedDropdownMenu(
-            expanded = expanded,
+            expanded = expanded && enabled,
             onDismissRequest = { expanded = false },
             containerColor = MaterialTheme.colorScheme.surface
         ) {
@@ -553,11 +555,13 @@ fun DecimalTextField(
     modifier: Modifier = Modifier,
     suffixText: String = "%",
     placeholder: String = "0",
-    testTag: String = ""
+    testTag: String = "",
+    enabled: Boolean = true
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
+        enabled = enabled,
         label = {
             Text(
                 text = label,

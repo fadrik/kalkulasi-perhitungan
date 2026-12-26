@@ -103,8 +103,8 @@ fun InputScreen(
     onOtrChange: (String) -> Unit,
     onTenorChange: (Int) -> Unit,
     onJenisAsuransiChange: (JenisAsuransi) -> Unit,
-    onBungaChange: (String) -> Unit,
-    onProvisiChange: (String) -> Unit,
+    onBungaForYearChange: (Int, String) -> Unit,
+    onProvisiForYearChange: (Int, String) -> Unit,
     onAdminChange: (String) -> Unit,
     onTjhChange: (TjhOption) -> Unit,
     onToggleRider: (InsuranceRider) -> Unit,
@@ -291,8 +291,8 @@ fun InputScreen(
                             FinancingTermsSection(
                                 input = input,
                                 targetError = uiState.targetError?.let(s::translateValidationError),
-                                onBungaChange = onBungaChange,
-                                onProvisiChange = onProvisiChange,
+                                onBungaForYearChange = onBungaForYearChange,
+                                onProvisiForYearChange = onProvisiForYearChange,
                                 onAdminChange = onAdminChange,
                                 onTjhChange = onTjhChange,
                                 onToggleRider = onToggleRider,
@@ -321,8 +321,8 @@ fun InputScreen(
                     FinancingTermsSection(
                         input = input,
                         targetError = uiState.targetError?.let(s::translateValidationError),
-                        onBungaChange = onBungaChange,
-                        onProvisiChange = onProvisiChange,
+                        onBungaForYearChange = onBungaForYearChange,
+                        onProvisiForYearChange = onProvisiForYearChange,
                         onAdminChange = onAdminChange,
                         onTjhChange = onTjhChange,
                         onToggleRider = onToggleRider,
@@ -398,8 +398,13 @@ fun InputScreen(
                     )
                     OptionCheckboxRow(
                         label = s.asuransiPhLabel,
-                        checked = input.asuransiMasukPH,
-                        helperText = if (input.isFullAsuPH) s.asuransiPhFullHelper else s.asuransiPhPartialHelper,
+                        checked = if (input.isSmartcash) false else input.asuransiMasukPH,
+                        enabled = input.isAsuPhEnabled,
+                        helperText = when {
+                            input.isSmartcash -> s.asuransiPhFreeHelper
+                            input.isFullAsuPH -> s.asuransiPhFullHelper
+                            else -> s.asuransiPhPartialHelper
+                        },
                         onCheckedChange = onAsuransiMasukPhChange,
                         testTag = "checkbox_asuransi_ph"
                     )
@@ -460,6 +465,30 @@ private fun VehicleAndPackageSection(
             testTag = "dropdown_paket"
         )
 
+        if (input.isSmartcash) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.secondaryContainer)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = s.smartcashSummaryNotice,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+            }
+        }
+
         AppDropdownField(
             label = s.regionLabel,
             selectedValue = input.wilayah,
@@ -518,19 +547,26 @@ private fun VehicleAndPackageSection(
 
         AppDropdownField(
             label = s.tenorLabel,
-            selectedValue = input.tenorBulan,
-            options = TENOR_OPTIONS,
+            selectedValue = if (input.isSmartcash) 12 else input.tenorBulan,
+            options = if (input.isSmartcash) listOf(12) else TENOR_OPTIONS,
             optionLabel = { "$it ${s.monthsLabel} (${it / 12} ${s.yearsLabel})" },
             onOptionSelected = onTenorChange,
+            supportingText = if (input.isSmartcash) s.smartcashTenorHelper else null,
+            enabled = !input.isSmartcash,
             testTag = "dropdown_tenor"
         )
 
         AppDropdownField(
             label = s.insuranceTypeLabel,
-            selectedValue = input.jenisAsuransi,
-            options = JenisAsuransi.entries,
+            selectedValue = input.effectiveJenisAsuransi,
+            options = if (input.isSmartcash) {
+                listOf(JenisAsuransi.ALL_RISK, JenisAsuransi.TLO)
+            } else {
+                JenisAsuransi.entries
+            },
             optionLabel = { s.jenisAsuransiDropdownLabel(it) },
             onOptionSelected = onJenisAsuransiChange,
+            supportingText = if (input.isSmartcash) s.smartcashInsuranceHelper else null,
             testTag = "dropdown_asuransi"
         )
     }
@@ -541,8 +577,8 @@ private fun VehicleAndPackageSection(
 private fun FinancingTermsSection(
     input: com.example.model.CreditSimulationInput,
     targetError: String?,
-    onBungaChange: (String) -> Unit,
-    onProvisiChange: (String) -> Unit,
+    onBungaForYearChange: (Int, String) -> Unit,
+    onProvisiForYearChange: (Int, String) -> Unit,
     onAdminChange: (String) -> Unit,
     onTjhChange: (TjhOption) -> Unit,
     onToggleRider: (InsuranceRider) -> Unit,
@@ -559,26 +595,79 @@ private fun FinancingTermsSection(
         subtitle = s.financingSectionSubtitle,
         icon = Icons.Rounded.Payments
     ) {
-        Row(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            DecimalTextField(
-                label = s.interestLabel,
-                value = input.bungaText,
-                onValueChange = onBungaChange,
-                placeholder = "3.5",
-                modifier = Modifier.weight(1f),
-                testTag = "input_bunga"
+            Text(
+                text = s.interestAndProvisionPerTenorTitle,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-            DecimalTextField(
-                label = s.provisionLabel,
-                value = input.provisiText,
-                onValueChange = onProvisiChange,
-                placeholder = "1.5",
-                modifier = Modifier.weight(1f),
-                testTag = "input_provisi"
-            )
+            for (year in 1..input.tenorTahun) {
+                val isPrimaryTenor = year == input.tenorTahun
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Surface(
+                        color = if (isPrimaryTenor) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant
+                        },
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier
+                            .padding(top = 6.dp)
+                            .widthIn(min = 52.dp)
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp)
+                        ) {
+                            Text(
+                                text = s.tenorPillLabel(year),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (isPrimaryTenor) FontWeight.Bold else FontWeight.SemiBold,
+                                color = if (isPrimaryTenor) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                    DecimalTextField(
+                        label = s.interestShortLabel,
+                        value = input.effectiveBungaForYear(year),
+                        onValueChange = { onBungaForYearChange(year, it) },
+                        placeholder = if (input.isSmartcash) "0" else "3.5",
+                        enabled = !input.isSmartcash,
+                        modifier = Modifier.weight(1f),
+                        testTag = "input_bunga_y$year"
+                    )
+                    DecimalTextField(
+                        label = s.provisionShortLabel,
+                        value = input.provisiForYear(year),
+                        onValueChange = { onProvisiForYearChange(year, it) },
+                        placeholder = "1.5",
+                        modifier = Modifier.weight(1f),
+                        testTag = "input_provisi_y$year"
+                    )
+                }
+            }
+            if (input.isSmartcash) {
+                Text(
+                    text = s.smartcashRateHelper,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
         }
 
         RupiahTextField(
@@ -590,7 +679,9 @@ private fun FinancingTermsSection(
 
         val otherFeeVal = input.asuransiLainText.filter { it.isDigit() }.toLongOrNull() ?: 0L
         val extraSummary = buildList {
-            if (input.tjhOption != TjhOption.NONE) add("TJH")
+            if (input.tjhOption != TjhOption.NONE) {
+                add(if (input.isSmartcash) "TJH (${s.resultFreeLabel})" else "TJH")
+            }
             input.selectedRiders.forEach { add(s.riderShortLabel(it)) }
             if (otherFeeVal > 0L) add(s.insuranceExtOtherShort)
         }.let { items ->
@@ -686,6 +777,7 @@ private fun FinancingTermsSection(
                         options = TjhOption.entries,
                         optionLabel = { s.tjhLabel(it) },
                         onOptionSelected = onTjhChange,
+                        supportingText = if (input.isSmartcash) s.smartcashTjhFreeHelper else null,
                         testTag = "dropdown_tjh"
                     )
 

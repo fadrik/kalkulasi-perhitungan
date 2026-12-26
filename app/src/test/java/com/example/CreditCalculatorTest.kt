@@ -230,4 +230,156 @@ class CreditCalculatorTest {
         assertEquals(r1.angsuranBulat, r2.angsuranBulat)
         assertEquals(r1.tdpBulat, r2.tdpBulat)
     }
+
+    @Test
+    fun calculateAllTenorsAppliesPerYearInterestAndProvisionRatesUpTo7Years() {
+        val input = CreditSimulationInput(
+            paket = PaketKredit.PAKET_A,
+            wilayah = Wilayah.WILAYAH_2,
+            kategori = KategoriKendaraan.PC,
+            otrText = "400.000.000",
+            tenorBulan = 84,
+            jenisAsuransi = JenisAsuransi.ALL_RISK,
+            bungaPerTenor = mapOf(
+                1 to "2.5",
+                2 to "3.0",
+                3 to "3.5",
+                4 to "4.2",
+                5 to "4.8",
+                6 to "5.2",
+                7 to "5.7"
+            ),
+            provisiPerTenor = mapOf(
+                1 to "0.5",
+                2 to "1.0",
+                3 to "1.5",
+                4 to "2.0",
+                5 to "2.5",
+                6 to "3.0",
+                7 to "3.5"
+            ),
+            adminText = "2.500.000",
+            metode = MetodePerhitungan.PERSEN,
+            dpPersenText = "20"
+        )
+
+        val results = CreditCalculator.calculateAllTenors(input).getOrThrow()
+        assertEquals(setOf(1, 2, 3, 4, 5, 6, 7), results.keys)
+
+        val y3 = results.getValue(3)
+        val y5 = results.getValue(5)
+        val y7 = results.getValue(7)
+
+        assertEquals(36, y3.tenorBulan)
+        assertEquals(3.5, y3.bungaTahunanPersen, 1e-6)
+        assertEquals(1.5, y3.provisiPersen, 1e-6)
+
+        assertEquals(60, y5.tenorBulan)
+        assertEquals(4.8, y5.bungaTahunanPersen, 1e-6)
+        assertEquals(2.5, y5.provisiPersen, 1e-6)
+
+        assertEquals(84, y7.tenorBulan)
+        assertEquals(5.7, y7.bungaTahunanPersen, 1e-6)
+        assertEquals(3.5, y7.provisiPersen, 1e-6)
+
+        assertTrue(y3.angsuranBulat > y5.angsuranBulat)
+        assertTrue(y5.angsuranBulat > y7.angsuranBulat)
+        assertTrue(y3.tdpBulat != y5.tdpBulat)
+        assertTrue(y5.tdpBulat != y7.tdpBulat)
+    }
+
+    @Test
+    fun smartcashGivesFreeInsuranceZeroInterestAnd12MonthAddmForPcAndLcv() {
+        val pcAllRisk = CreditCalculator.calculate(
+            CreditSimulationInput(
+                paket = PaketKredit.SMARTCASH,
+                wilayah = Wilayah.WILAYAH_2,
+                kategori = KategoriKendaraan.PC,
+                namaUnit = "Xpander Cross",
+                otrText = "350.000.000",
+                tenorBulan = 36,
+                jenisAsuransi = JenisAsuransi.KOMBINASI,
+                bungaText = "5.5",
+                provisiText = "1.0",
+                adminText = "2.500.000",
+                dpPersenText = "50",
+                asuransiMasukPH = true,
+                pakaiADDB = true
+            )
+        ).getOrThrow()
+
+        assertTrue(pcAllRisk.isFreeInsurance)
+        assertEquals(12, pcAllRisk.tenorBulan)
+        assertEquals(1, pcAllRisk.tenorTahun)
+        assertEquals(11, pcAllRisk.tenorDisplayBulan)
+        assertEquals("ADDM", pcAllRisk.skemaPembayaranSingkat)
+        assertEquals(JenisAsuransi.ALL_RISK, pcAllRisk.input.jenisAsuransi)
+        assertEquals(0.0, pcAllRisk.bungaTahunanPersen, 1e-6)
+        assertEquals(0.0, pcAllRisk.details.bungaFlatTotal, 1e-6)
+        assertEquals(0.0, pcAllRisk.totalPremiAsuransi, 1e-6)
+        assertEquals(0.0, pcAllRisk.asuransiTampilNominal, 1e-6)
+        assertEquals(0.0, pcAllRisk.details.asuransiUpfront, 1e-6)
+        assertFalse(pcAllRisk.input.asuransiMasukPH)
+        assertTrue(pcAllRisk.shareText.contains("Gratis (Rp 0)"))
+
+        val lcvTlo = CreditCalculator.calculate(
+            CreditSimulationInput(
+                paket = PaketKredit.SMARTCASH,
+                wilayah = Wilayah.WILAYAH_3,
+                kategori = KategoriKendaraan.LCV,
+                namaUnit = "L300 Pick Up",
+                otrText = "240.000.000",
+                tenorBulan = 24,
+                jenisAsuransi = JenisAsuransi.TLO,
+                bungaText = "6.0",
+                adminText = "2.000.000",
+                dpPersenText = "50"
+            )
+        ).getOrThrow()
+
+        assertTrue(lcvTlo.isFreeInsurance)
+        assertEquals(JenisAsuransi.TLO, lcvTlo.input.jenisAsuransi)
+        assertEquals("TLO", lcvTlo.keteranganJenisAsuransi)
+        assertEquals(0.0, lcvTlo.bungaTahunanPersen, 1e-6)
+        assertEquals(0.0, lcvTlo.totalPremiAsuransi, 1e-6)
+        assertEquals(0.0, lcvTlo.asuransiTampilNominal, 1e-6)
+        assertEquals(12, lcvTlo.tenorBulan)
+        assertTrue(lcvTlo.shareText.contains("Gratis (Rp 0)"))
+
+        val allTenors = CreditCalculator.calculateAllTenors(
+            CreditSimulationInput(
+                paket = PaketKredit.SMARTCASH,
+                kategori = KategoriKendaraan.LCV,
+                otrText = "240.000.000",
+                tenorBulan = 60,
+                jenisAsuransi = JenisAsuransi.ALL_RISK
+            )
+        ).getOrThrow()
+        assertEquals(setOf(1), allTenors.keys)
+
+        val smartcashWithTjhAndExtras = CreditCalculator.calculate(
+            CreditSimulationInput(
+                paket = PaketKredit.SMARTCASH,
+                wilayah = Wilayah.WILAYAH_2,
+                kategori = KategoriKendaraan.PC,
+                otrText = "300.000.000",
+                jenisAsuransi = JenisAsuransi.ALL_RISK,
+                tjhOption = TjhOption.TJH_375,
+                selectedRiders = setOf(com.example.model.InsuranceRider.FLOOD_WIND),
+                asuransiLainText = "500.000",
+                dpPersenText = "50"
+            )
+        ).getOrThrow()
+
+        // Base All Risk and TJH are FREE (0), while Flood rider (0.10% * 300jt = 300.000) & manual extra (500.000) ARE charged
+        assertTrue(smartcashWithTjhAndExtras.isFreeInsurance)
+        assertTrue(smartcashWithTjhAndExtras.hasSelectedTjh)
+        assertEquals(0.0, smartcashWithTjhAndExtras.tjhPerTahun, 1e-6)
+        assertEquals(300_000.0, smartcashWithTjhAndExtras.totalPremiAsuransi, 0.01)
+        assertEquals(500_000.0, smartcashWithTjhAndExtras.asuransiLainPerTahun, 0.01)
+        assertEquals(800_000.0, smartcashWithTjhAndExtras.asuransiTampilNominal, 0.01)
+        assertEquals(800_000.0, smartcashWithTjhAndExtras.details.asuransiUpfront, 0.01)
+        assertEquals("All Risk + TJH + Banjir + Asuransi Lain", smartcashWithTjhAndExtras.keteranganJenisAsuransi)
+        assertTrue(smartcashWithTjhAndExtras.shareText.contains("Gratis (+ Tambahan Rp 800.000)"))
+    }
 }

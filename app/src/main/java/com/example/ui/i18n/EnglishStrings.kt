@@ -137,6 +137,12 @@ object EnglishStrings : AppStrings {
     override val asuransiPhLabel = "Insurance in principal (PH)"
     override val asuransiPhFullHelper = "All years included automatically (Pkg C PC)"
     override val asuransiPhPartialHelper = "Year 2 to end of tenor included in PH"
+    override val asuransiPhFreeHelper = "Free insurance under Smartcash Package"
+    override val smartcashSummaryNotice = "Smartcash: 1-year tenor (ADDM), 0% rate, free All Risk / TLO insurance & TPL (extra riders & other insurance still apply)."
+    override val smartcashTenorHelper = "Fixed at 1 year (12 months)"
+    override val smartcashInsuranceHelper = "Free insurance & TPL (choose All Risk or TLO, no Combination)"
+    override val smartcashTjhFreeHelper = "TPL is free on Smartcash (extra riders & other insurance remain paid)"
+    override val smartcashRateHelper = "Fixed 0% interest for Smartcash Package"
     override val addbLabel = "ADDB (Installment in Arrears)"
     override val addbEnabledHelper = "Enable if 1st installment is excluded from TDP"
     override val addbDisabledHelper = "Disabled for 12-month Smartcash"
@@ -155,6 +161,11 @@ object EnglishStrings : AppStrings {
     override val financingSectionSubtitle = "Interest rate, fees, and calculation target"
     override val interestLabel = "Rate"
     override val provisionLabel = "Provision"
+    override val interestAndProvisionPerTenorTitle = "Rate & Provision by Tenor"
+    override val interestShortLabel = "Rate (%)"
+    override val provisionShortLabel = "Prov. (%)"
+    override val tenorPillLabel: (Int) -> String = { "$it yr" }
+    override val resultTenorSelectorLabel = "Show Tenor"
     override val adminFeeLabel = "Admin Fee"
     override val tjhLabel = "TPL (Third-Party Liability)"
     override val otherInsuranceLabel = "Other Insurance (per Year)"
@@ -232,6 +243,11 @@ object EnglishStrings : AppStrings {
     override val resultTableInstallmentVal: (String, Int) -> String = { amt, mo -> "$amt x $mo Mo" }
     override val resultInPhParenthetical = "(In PH)"
     override val resultZeroInPh = "Rp 0 (In PH)"
+    override val resultFreeLabel = "Free"
+    override val resultFreeInsuranceValue = "Free (Rp 0)"
+    override val resultFreePlusExtras: (String) -> String = { "Free (+ $it)" }
+    override val resultFreeInsuranceRateLabel = "Free (Smartcash)"
+    override val resultFreeInsuranceFormula = "Total Insurance Premium:\nFree (Rp 0 - Smartcash Package)"
     override val resultPdfDocTitle: (String) -> String = { "Credit Simulation - $it" }
 
     // Interest Converter

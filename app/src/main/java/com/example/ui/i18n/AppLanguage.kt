@@ -182,6 +182,12 @@ interface AppStrings {
     val asuransiPhLabel: String
     val asuransiPhFullHelper: String
     val asuransiPhPartialHelper: String
+    val asuransiPhFreeHelper: String
+    val smartcashSummaryNotice: String
+    val smartcashTenorHelper: String
+    val smartcashInsuranceHelper: String
+    val smartcashTjhFreeHelper: String
+    val smartcashRateHelper: String
     val addbLabel: String
     val addbEnabledHelper: String
     val addbDisabledHelper: String
@@ -200,6 +206,11 @@ interface AppStrings {
     val financingSectionSubtitle: String
     val interestLabel: String
     val provisionLabel: String
+    val interestAndProvisionPerTenorTitle: String
+    val interestShortLabel: String
+    val provisionShortLabel: String
+    val tenorPillLabel: (Int) -> String
+    val resultTenorSelectorLabel: String
     val adminFeeLabel: String
     val tjhLabel: String
     val otherInsuranceLabel: String
@@ -277,6 +288,11 @@ interface AppStrings {
     val resultTableInstallmentVal: (String, Int) -> String
     val resultInPhParenthetical: String
     val resultZeroInPh: String
+    val resultFreeLabel: String
+    val resultFreeInsuranceValue: String
+    val resultFreePlusExtras: (String) -> String
+    val resultFreeInsuranceRateLabel: String
+    val resultFreeInsuranceFormula: String
     val resultPdfDocTitle: (String) -> String
 
     // Interest Converter Screen

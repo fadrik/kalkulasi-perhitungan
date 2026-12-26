@@ -150,9 +150,10 @@ private fun SimulasiKreditApp() {
         prefs.saveLastTab(tab.name)
     }
 
+    val activeCreditResult = creditState.activeResult
     val showResultFullScreen = currentTab == AppTab.KREDIT &&
         creditState.currentScreen == AppScreen.RESULT &&
-        creditState.result != null
+        activeCreditResult != null
 
     val strings = remember(language) { language.strings() }
 
@@ -168,18 +169,18 @@ private fun SimulasiKreditApp() {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val useRail = maxWidth >= 720.dp
 
-            if (showResultFullScreen) {
-                val result = creditState.result
-                if (result != null) {
-                    ResultScreen(
-                        result = result,
-                        onBackToInput = creditVm::onBackToInput,
-                        onOpenAiAssistant = {
-                            aiAttachResultContext = true
-                            showAiAssistant = true
-                        }
-                    )
-                }
+            if (showResultFullScreen && activeCreditResult != null) {
+                ResultScreen(
+                    result = activeCreditResult,
+                    availableTenorYears = creditState.tenorResults.keys.sorted(),
+                    selectedTenorYear = activeCreditResult.tenorTahun,
+                    onSelectTenorYear = creditVm::onSelectResultTenorYear,
+                    onBackToInput = creditVm::onBackToInput,
+                    onOpenAiAssistant = {
+                        aiAttachResultContext = true
+                        showAiAssistant = true
+                    }
+                )
             } else if (useRail) {
                 Row(modifier = Modifier.fillMaxSize()) {
                     NavigationRail(
@@ -344,7 +345,7 @@ private fun SimulasiKreditApp() {
         }
 
         if (showAiAssistant) {
-            val activeResult = if (aiAttachResultContext) creditState.result else null
+            val activeResult = if (aiAttachResultContext) creditState.activeResult else null
             val activeFeature = when (currentTab) {
                 AppTab.BUNGA -> AiTargetFeature.INTEREST
                 AppTab.ASURANSI -> AiTargetFeature.INSURANCE
@@ -440,8 +441,8 @@ private fun TabContent(
                 onOtrChange = creditVm::onOtrChange,
                 onTenorChange = creditVm::onTenorChange,
                 onJenisAsuransiChange = creditVm::onJenisAsuransiChange,
-                onBungaChange = creditVm::onBungaChange,
-                onProvisiChange = creditVm::onProvisiChange,
+                onBungaForYearChange = creditVm::onBungaForYearChange,
+                onProvisiForYearChange = creditVm::onProvisiForYearChange,
                 onAdminChange = creditVm::onAdminChange,
                 onTjhChange = creditVm::onTjhChange,
                 onToggleRider = creditVm::onToggleRider,
