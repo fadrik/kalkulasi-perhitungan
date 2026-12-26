@@ -122,9 +122,9 @@ fun ResultScreen(
     var showAmortization by remember { mutableStateOf(false) }
     var previewPdfFile by remember { mutableStateOf<File?>(null) }
 
-    var expandPh by remember { mutableStateOf(true) }
+    var expandPh by remember { mutableStateOf(false) }
     var expandBunga by remember { mutableStateOf(false) }
-    var expandAsuransi by remember { mutableStateOf(true) }
+    var expandAsuransi by remember { mutableStateOf(false) }
     var expandTdp by remember { mutableStateOf(false) }
 
     fun triggerShare() {
