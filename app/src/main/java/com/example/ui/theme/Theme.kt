@@ -11,7 +11,8 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
@@ -139,17 +140,18 @@ fun MyApplicationTheme(
     }
 
     val view = LocalView.current
+    val useLightIcons = forceLightSystemBars || !isDark
     if (!view.isInEditMode) {
-        SideEffect {
-            val window = view.context.findActivity()?.window ?: return@SideEffect
-            val useLightIcons = forceLightSystemBars || !isDark
+        LaunchedEffect(view, useLightIcons) {
+            val window = view.context.findActivity()?.window ?: return@LaunchedEffect
             val controller = WindowCompat.getInsetsController(window, view)
             controller.isAppearanceLightStatusBars = useLightIcons
             controller.isAppearanceLightNavigationBars = useLightIcons
         }
     }
 
-    val colorScheme = if (isDark) {
+    val colorScheme = remember(isDark, accentColor) {
+        if (isDark) {
         darkColorScheme(
             primary = accentColor.primaryDark,
             onPrimary = accentColor.onPrimaryDark,
@@ -219,6 +221,7 @@ fun MyApplicationTheme(
             errorContainer = ErrorContainerLight,
             onErrorContainer = OnErrorContainerLight
         )
+        }
     }
 
     CompositionLocalProvider(

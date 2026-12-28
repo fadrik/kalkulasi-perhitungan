@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -195,6 +196,7 @@ fun InsuranceProjectionScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
                 .imePadding(),
             contentAlignment = Alignment.TopCenter
         ) {
@@ -550,7 +552,7 @@ private fun YearProjectionCard(
                 ) {
                     InsuranceTypeBadge(jenis = JenisAsuransi.ALL_RISK, label = "ALL RISK")
                     Text(
-                        text = "$extLabel${CreditCalculator.formatPercent(item.totalRateAllRisk * 100)}",
+                        text = "$extLabel${CreditCalculator.formatInsuranceRatePercent(item.totalRateAllRisk * 100)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -579,7 +581,7 @@ private fun YearProjectionCard(
                 ) {
                     InsuranceTypeBadge(jenis = JenisAsuransi.TLO, label = "TLO")
                     Text(
-                        text = "$extLabel${CreditCalculator.formatPercent(item.totalRateTlo * 100)}",
+                        text = "$extLabel${CreditCalculator.formatInsuranceRatePercent(item.totalRateTlo * 100)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

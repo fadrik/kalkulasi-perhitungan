@@ -311,7 +311,7 @@ object SimulationPdfExporter {
             } else if (result.isFreeInsurance) {
                 "Tahun ${item.tahunKe} (${item.tipeLabel}$riderSuffix)  •  Base Gratis + Rider"
             } else {
-                "Tahun ${item.tahunKe} (${item.tipeLabel}$riderSuffix)  •  Rate ${CreditCalculator.formatPercent(item.totalRate * 100)}"
+                "Tahun ${item.tahunKe} (${item.tipeLabel}$riderSuffix)  •  Rate ${CreditCalculator.formatInsuranceRatePercent(item.totalRate * 100)}"
             }
             val valueText = if (result.isFreeInsurance && item.premi <= 0.0) {
                 "Gratis (Rp 0)"

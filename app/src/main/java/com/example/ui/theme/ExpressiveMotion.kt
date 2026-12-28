@@ -21,28 +21,28 @@ import androidx.compose.ui.unit.dp
  */
 object ExpressiveMotion {
     val spatialDefault: FiniteAnimationSpec<IntSize> = spring(
-        dampingRatio = 0.78f,
-        stiffness = Spring.StiffnessMediumLow
+        dampingRatio = 0.88f,
+        stiffness = Spring.StiffnessMedium
     )
 
     val spatialSlide: FiniteAnimationSpec<IntOffset> = spring(
-        dampingRatio = 0.78f,
-        stiffness = Spring.StiffnessMediumLow
+        dampingRatio = 0.88f,
+        stiffness = Spring.StiffnessMedium
     )
 
     val effectsDefault: FiniteAnimationSpec<Float> = spring(
         dampingRatio = Spring.DampingRatioNoBouncy,
-        stiffness = Spring.StiffnessMedium
+        stiffness = 2400f
     )
 
     val iconSpin: FiniteAnimationSpec<Float> = spring(
-        dampingRatio = 0.72f,
-        stiffness = Spring.StiffnessMedium
+        dampingRatio = 0.85f,
+        stiffness = 2400f
     )
 
     val shapeSpring: FiniteAnimationSpec<Dp> = spring(
-        dampingRatio = 0.7f,
-        stiffness = Spring.StiffnessMedium
+        dampingRatio = 0.82f,
+        stiffness = Spring.StiffnessHigh
     )
 }
 

@@ -382,4 +382,14 @@ class CreditCalculatorTest {
         assertEquals("All Risk + TJH + Banjir + Asuransi Lain", smartcashWithTjhAndExtras.keteranganJenisAsuransi)
         assertTrue(smartcashWithTjhAndExtras.shareText.contains("Gratis (+ Tambahan Rp 800.000)"))
     }
+
+    @Test
+    fun formatDecimalTwoAndInsuranceRatePercentFormatAccurately() {
+        assertEquals("5.123.456,78", CreditCalculator.formatDecimalTwo(5_123_456.78))
+        assertEquals("500.000,00", CreditCalculator.formatDecimalTwo(500_000.0))
+        assertEquals("2.08%", CreditCalculator.formatInsuranceRatePercent(2.08))
+        assertEquals("0.38%", CreditCalculator.formatInsuranceRatePercent(0.38))
+        assertEquals("0.075%", CreditCalculator.formatInsuranceRatePercent(0.075))
+        assertEquals("0.455%", CreditCalculator.formatInsuranceRatePercent(0.455))
+    }
 }

@@ -369,32 +369,51 @@ fun ResultScreen(
                     }
                     Spacer(Modifier.height(4.dp))
                     result.rincianAsuransi.forEach { item ->
+                        val insuredValue = result.otr * item.depresiasiFactor
+                        val coveragePct = kotlin.math.round(item.depresiasiFactor * 100.0).toInt()
+                        val fixedPaNominal = result.selectedRiders.sumOf { it.fixedAnnualNominal }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 6.dp),
+                                .padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.weight(1f)
+                            Column(
+                                modifier = Modifier.weight(0.52f),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = s.resultYearN(item.tahunKe),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    InsuranceTypeBadge(
+                                        jenis = item.tipe,
+                                        label = s.jenisAsuransiSimpleLabel(item.tipe)
+                                    )
+                                }
                                 Text(
-                                    text = s.resultYearN(item.tahunKe),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    text = "${s.insuranceCoverageBadge(coveragePct)} • ${CreditCalculator.formatRupiah(insuredValue)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                InsuranceTypeBadge(
-                                    jenis = item.tipe,
-                                    label = s.jenisAsuransiSimpleLabel(item.tipe)
-                                )
                             }
-                            Column(horizontalAlignment = Alignment.End) {
+                            Spacer(Modifier.width(8.dp))
+                            Column(
+                                modifier = Modifier.weight(0.48f),
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
                                 Text(
                                     text = if (result.isFreeInsurance && item.premi <= 0.0) {
                                         s.resultFreeInsuranceValue
@@ -410,15 +429,62 @@ fun ResultScreen(
                                     },
                                     maxLines = 1
                                 )
+                                val rateText = buildString {
+                                    when {
+                                        result.isFreeInsurance && item.premi <= 0.0 -> {
+                                            append(s.resultFreeInsuranceRateLabel)
+                                        }
+                                        result.isFreeInsurance -> {
+                                            append(s.resultFreeLabel)
+                                            if (item.riderRate > 0.0) {
+                                                append(" + ")
+                                                append(
+                                                    s.resultRateLabel(
+                                                        CreditCalculator.formatInsuranceRatePercent(item.riderRate * 100)
+                                                    )
+                                                )
+                                            }
+                                            if (fixedPaNominal > 0L) {
+                                                append(" + PA ")
+                                                append(CreditCalculator.formatRupiah(fixedPaNominal))
+                                            }
+                                        }
+                                        item.riderRate > 0.0 -> {
+                                            append(
+                                                s.resultRateLabel(
+                                                    CreditCalculator.formatInsuranceRatePercent(item.totalRate * 100)
+                                                )
+                                            )
+                                            append(" (")
+                                            append(CreditCalculator.formatInsuranceRatePercent(item.rate * 100))
+                                            append(" + ")
+                                            append(CreditCalculator.formatInsuranceRatePercent(item.riderRate * 100))
+                                            append(")")
+                                            if (fixedPaNominal > 0L) {
+                                                append(" + PA ")
+                                                append(CreditCalculator.formatRupiah(fixedPaNominal))
+                                            }
+                                        }
+                                        else -> {
+                                            append(
+                                                s.resultRateLabel(
+                                                    CreditCalculator.formatInsuranceRatePercent(item.rate * 100)
+                                                )
+                                            )
+                                            if (fixedPaNominal > 0L) {
+                                                append(" + PA ")
+                                                append(CreditCalculator.formatRupiah(fixedPaNominal))
+                                            }
+                                        }
+                                    }
+                                }
                                 Text(
-                                    text = when {
-                                        result.isFreeInsurance && item.premi <= 0.0 -> s.resultFreeInsuranceRateLabel
-                                        result.isFreeInsurance -> "${s.resultFreeLabel} + ${s.resultRateLabel(CreditCalculator.formatPercent(item.riderRate * 100))}"
-                                        else -> s.resultRateLabel(CreditCalculator.formatPercent(item.totalRate * 100))
-                                    },
+                                    text = rateText,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1
+                                    textAlign = TextAlign.End,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -734,15 +800,14 @@ private fun SummaryTableCard(
 ) {
     val s = appStrings()
     val accent = com.example.ui.theme.LocalAccentColor.current
+    val gradientBrush = remember(accent) {
+        Brush.linearGradient(colors = listOf(accent.primaryLight, accent.primaryLightEnd))
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.extraLarge)
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(accent.primaryLight, accent.primaryLightEnd)
-                )
-            )
+            .background(gradientBrush)
             .then(
                 if (accent == com.example.ui.theme.AppAccentColor.BLACK) {
                     Modifier.border(
@@ -1054,7 +1119,7 @@ private fun ExpandableBreakdownCard(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp,
-        shadowElevation = 1.dp
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(

@@ -2,6 +2,7 @@ package com.example.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import com.example.data.AppPreferences
 import com.example.domain.ConversionMode
 import com.example.domain.InstallmentTiming
@@ -16,10 +17,14 @@ import com.example.model.KategoriKendaraan
 import com.example.model.MAX_INSURANCE_RIDERS
 import com.example.model.TjhOption
 import com.example.model.Wilayah
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 data class InsuranceProjectionUiState(
@@ -39,12 +44,34 @@ class InsuranceProjectionViewModel(
     )
     val uiState: StateFlow<InsuranceProjectionUiState> = _uiState.asStateFlow()
 
+    private var persistJob: Job? = null
+    private var hasPendingSave = false
+
     private fun updateAndPersist(transform: (InsuranceProjectionUiState) -> InsuranceProjectionUiState) {
+        var latestInput: InsuranceProjectionInput? = null
         _uiState.update { state ->
             val updated = transform(state)
-            prefs?.saveInsuranceInput(updated.input)
+            latestInput = updated.input
             updated
         }
+        val inputToSave = latestInput ?: return
+        if (prefs == null) return
+        hasPendingSave = true
+        persistJob?.cancel()
+        persistJob = viewModelScope.launch(Dispatchers.IO) {
+            delay(250)
+            prefs.saveInsuranceInput(inputToSave)
+            hasPendingSave = false
+        }
+    }
+
+    override fun onCleared() {
+        persistJob?.cancel()
+        if (hasPendingSave) {
+            prefs?.saveInsuranceInput(_uiState.value.input)
+            hasPendingSave = false
+        }
+        super.onCleared()
     }
 
     fun onKategoriChange(kategori: KategoriKendaraan) {
@@ -103,6 +130,8 @@ class InsuranceProjectionViewModel(
     }
 
     fun onReset() {
+        persistJob?.cancel()
+        hasPendingSave = false
         prefs?.clearInsuranceInput()
         _uiState.value = InsuranceProjectionUiState()
     }
@@ -140,12 +169,34 @@ class InterestConverterViewModel(
     )
     val uiState: StateFlow<InterestConverterUiState> = _uiState.asStateFlow()
 
+    private var persistJob: Job? = null
+    private var hasPendingSave = false
+
     private fun updateAndPersist(transform: (InterestConverterUiState) -> InterestConverterUiState) {
+        var latestInput: InterestConversionInput? = null
         _uiState.update { state ->
             val updated = transform(state)
-            prefs?.saveInterestInput(updated.input)
+            latestInput = updated.input
             updated
         }
+        val inputToSave = latestInput ?: return
+        if (prefs == null) return
+        hasPendingSave = true
+        persistJob?.cancel()
+        persistJob = viewModelScope.launch(Dispatchers.IO) {
+            delay(250)
+            prefs.saveInterestInput(inputToSave)
+            hasPendingSave = false
+        }
+    }
+
+    override fun onCleared() {
+        persistJob?.cancel()
+        if (hasPendingSave) {
+            prefs?.saveInterestInput(_uiState.value.input)
+            hasPendingSave = false
+        }
+        super.onCleared()
     }
 
     fun onModeChange(mode: ConversionMode) {
@@ -206,6 +257,8 @@ class InterestConverterViewModel(
     }
 
     fun onReset() {
+        persistJob?.cancel()
+        hasPendingSave = false
         prefs?.clearInterestInput()
         _uiState.value = InterestConverterUiState()
     }

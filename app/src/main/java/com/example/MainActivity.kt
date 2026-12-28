@@ -10,12 +10,12 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -79,8 +79,9 @@ import com.example.ui.screens.PdfViewerScreen
 import com.example.ui.screens.ResultScreen
 import com.example.ui.screens.ScannerScreen
 import com.example.ui.screens.SplashScreen
-import com.example.ui.theme.ExpressiveMotion
 import com.example.ui.theme.MyApplicationTheme
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 private enum class AppTab(
     val selectedIcon: ImageVector,
@@ -134,9 +135,11 @@ private fun SimulasiKreditApp() {
     val insuranceVm: InsuranceProjectionViewModel = viewModel(factory = InsuranceProjectionViewModel.Factory(prefs))
     val aiVm: GeminiAssistantViewModel = viewModel()
 
-    val creditState by creditVm.uiState.collectAsStateWithLifecycle()
-    val interestState by interestVm.uiState.collectAsStateWithLifecycle()
-    val insuranceState by insuranceVm.uiState.collectAsStateWithLifecycle()
+    val isCreditResultScreen by remember(creditVm) {
+        creditVm.uiState
+            .map { it.currentScreen == AppScreen.RESULT && it.activeResult != null }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = false)
 
     val savedTabName = remember { prefs.loadLastTab(AppTab.KREDIT.name) }
     var currentTab by rememberSaveable {
@@ -150,10 +153,7 @@ private fun SimulasiKreditApp() {
         prefs.saveLastTab(tab.name)
     }
 
-    val activeCreditResult = creditState.activeResult
-    val showResultFullScreen = currentTab == AppTab.KREDIT &&
-        creditState.currentScreen == AppScreen.RESULT &&
-        activeCreditResult != null
+    val showResultFullScreen = currentTab == AppTab.KREDIT && isCreditResultScreen
 
     val strings = remember(language) { language.strings() }
 
@@ -169,18 +169,22 @@ private fun SimulasiKreditApp() {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val useRail = maxWidth >= 720.dp
 
-            if (showResultFullScreen && activeCreditResult != null) {
-                ResultScreen(
-                    result = activeCreditResult,
-                    availableTenorYears = creditState.tenorResults.keys.sorted(),
-                    selectedTenorYear = activeCreditResult.tenorTahun,
-                    onSelectTenorYear = creditVm::onSelectResultTenorYear,
-                    onBackToInput = creditVm::onBackToInput,
-                    onOpenAiAssistant = {
-                        aiAttachResultContext = true
-                        showAiAssistant = true
-                    }
-                )
+            if (showResultFullScreen) {
+                val creditState by creditVm.uiState.collectAsStateWithLifecycle()
+                val activeCreditResult = creditState.activeResult
+                if (activeCreditResult != null) {
+                    ResultScreen(
+                        result = activeCreditResult,
+                        availableTenorYears = creditState.tenorResults.keys.sorted(),
+                        selectedTenorYear = activeCreditResult.tenorTahun,
+                        onSelectTenorYear = creditVm::onSelectResultTenorYear,
+                        onBackToInput = creditVm::onBackToInput,
+                        onOpenAiAssistant = {
+                            aiAttachResultContext = true
+                            showAiAssistant = true
+                        }
+                    )
+                }
             } else if (useRail) {
                 Row(modifier = Modifier.fillMaxSize()) {
                     NavigationRail(
@@ -223,9 +227,6 @@ private fun SimulasiKreditApp() {
                             creditVm = creditVm,
                             interestVm = interestVm,
                             insuranceVm = insuranceVm,
-                            creditState = creditState,
-                            interestState = interestState,
-                            insuranceState = insuranceState,
                             selectedPdfUri = selectedPdfUri,
                             onPdfUriSelected = { selectedPdfUri = it },
                             scannerDraftPages = scannerDraftPages,
@@ -291,15 +292,13 @@ private fun SimulasiKreditApp() {
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(outerPadding)
+                            .consumeWindowInsets(outerPadding)
                     ) {
                         TabContent(
                             currentTab = currentTab,
                             creditVm = creditVm,
                             interestVm = interestVm,
                             insuranceVm = insuranceVm,
-                            creditState = creditState,
-                            interestState = interestState,
-                            insuranceState = insuranceState,
                             selectedPdfUri = selectedPdfUri,
                             onPdfUriSelected = { selectedPdfUri = it },
                             scannerDraftPages = scannerDraftPages,
@@ -345,6 +344,9 @@ private fun SimulasiKreditApp() {
         }
 
         if (showAiAssistant) {
+            val creditState by creditVm.uiState.collectAsStateWithLifecycle()
+            val interestState by interestVm.uiState.collectAsStateWithLifecycle()
+            val insuranceState by insuranceVm.uiState.collectAsStateWithLifecycle()
             val activeResult = if (aiAttachResultContext) creditState.activeResult else null
             val activeFeature = when (currentTab) {
                 AppTab.BUNGA -> AiTargetFeature.INTEREST
@@ -392,8 +394,8 @@ private fun SimulasiKreditApp() {
 
         AnimatedVisibility(
             visible = showSplash,
-            enter = fadeIn(animationSpec = tween(150)),
-            exit = fadeOut(animationSpec = tween(420))
+            enter = fadeIn(animationSpec = tween(120)),
+            exit = fadeOut(animationSpec = tween(260))
         ) {
             SplashScreen(onFinished = { showSplash = false })
         }
@@ -407,9 +409,6 @@ private fun TabContent(
     creditVm: CreditSimulationViewModel,
     interestVm: InterestConverterViewModel,
     insuranceVm: InsuranceProjectionViewModel,
-    creditState: com.example.ui.CreditSimulationUiState,
-    interestState: com.example.ui.InterestConverterUiState,
-    insuranceState: com.example.ui.InsuranceProjectionUiState,
     selectedPdfUri: Uri?,
     onPdfUriSelected: (Uri?) -> Unit,
     scannerDraftPages: List<ScanPageItem>,
@@ -425,73 +424,80 @@ private fun TabContent(
     AnimatedContent(
         targetState = currentTab,
         transitionSpec = {
-            (fadeIn(animationSpec = ExpressiveMotion.effectsDefault) +
-                scaleIn(initialScale = 0.985f, animationSpec = ExpressiveMotion.effectsDefault)) togetherWith
-                fadeOut(animationSpec = ExpressiveMotion.effectsDefault)
+            fadeIn(animationSpec = tween(140)) togetherWith fadeOut(animationSpec = tween(90))
         },
         label = "tab_transition"
     ) { tab ->
         when (tab) {
-            AppTab.KREDIT -> InputScreen(
-                uiState = creditState,
-                onPaketChange = creditVm::onPaketChange,
-                onWilayahChange = creditVm::onWilayahChange,
-                onKategoriChange = creditVm::onKategoriChange,
-                onNamaUnitChange = creditVm::onNamaUnitChange,
-                onOtrChange = creditVm::onOtrChange,
-                onTenorChange = creditVm::onTenorChange,
-                onJenisAsuransiChange = creditVm::onJenisAsuransiChange,
-                onBungaForYearChange = creditVm::onBungaForYearChange,
-                onProvisiForYearChange = creditVm::onProvisiForYearChange,
-                onAdminChange = creditVm::onAdminChange,
-                onTjhChange = creditVm::onTjhChange,
-                onToggleRider = creditVm::onToggleRider,
-                onClearRiders = creditVm::onClearRiders,
-                onAsuransiLainChange = creditVm::onAsuransiLainChange,
-                onMetodeChange = creditVm::onMetodeChange,
-                onDpPersenChange = creditVm::onDpPersenChange,
-                onTdpTargetChange = creditVm::onTdpTargetChange,
-                onAngsuranTargetChange = creditVm::onAngsuranTargetChange,
-                onAdminMasukPhChange = creditVm::onAdminMasukPhChange,
-                onProvisiMasukPhChange = creditVm::onProvisiMasukPhChange,
-                onAsuransiMasukPhChange = creditVm::onAsuransiMasukPhChange,
-                onPakaiAddbChange = creditVm::onPakaiAddbChange,
-                onCalculate = creditVm::onCalculate,
-                onReset = creditVm::onResetForm,
-                onOpenSettings = onOpenSettings,
-                onOpenAiAssistant = onOpenAiAssistant,
-                contentWindowInsets = contentWindowInsets,
-                applyBottomBarNavPadding = applyBottomBarNavPadding
-            )
-            AppTab.BUNGA -> InterestConverterScreen(
-                uiState = interestState,
-                onModeChange = interestVm::onModeChange,
-                onTimingChange = interestVm::onTimingChange,
-                onRateChange = interestVm::onRateChange,
-                onTenorChange = interestVm::onTenorChange,
-                onCalculate = interestVm::onCalculate,
-                onSwapWithResult = interestVm::onSwapWithResult,
-                onReset = interestVm::onReset,
-                onOpenSettings = onOpenSettings,
-                onOpenAiAssistant = onOpenAiAssistant,
-                contentWindowInsets = contentWindowInsets
-            )
-            AppTab.ASURANSI -> InsuranceProjectionScreen(
-                uiState = insuranceState,
-                onKategoriChange = insuranceVm::onKategoriChange,
-                onWilayahChange = insuranceVm::onWilayahChange,
-                onOtrChange = insuranceVm::onOtrChange,
-                onTjhOptionChange = insuranceVm::onTjhOptionChange,
-                onToggleRider = insuranceVm::onToggleRider,
-                onClearRiders = insuranceVm::onClearRiders,
-                onAsuransiLainChange = insuranceVm::onAsuransiLainChange,
-                onTenorChange = insuranceVm::onTenorChange,
-                onCalculate = insuranceVm::onCalculate,
-                onReset = insuranceVm::onReset,
-                onOpenSettings = onOpenSettings,
-                onOpenAiAssistant = onOpenAiAssistant,
-                contentWindowInsets = contentWindowInsets
-            )
+            AppTab.KREDIT -> {
+                val creditState by creditVm.uiState.collectAsStateWithLifecycle()
+                InputScreen(
+                    uiState = creditState,
+                    onPaketChange = creditVm::onPaketChange,
+                    onWilayahChange = creditVm::onWilayahChange,
+                    onKategoriChange = creditVm::onKategoriChange,
+                    onNamaUnitChange = creditVm::onNamaUnitChange,
+                    onOtrChange = creditVm::onOtrChange,
+                    onTenorChange = creditVm::onTenorChange,
+                    onJenisAsuransiChange = creditVm::onJenisAsuransiChange,
+                    onBungaForYearChange = creditVm::onBungaForYearChange,
+                    onProvisiForYearChange = creditVm::onProvisiForYearChange,
+                    onAdminChange = creditVm::onAdminChange,
+                    onTjhChange = creditVm::onTjhChange,
+                    onToggleRider = creditVm::onToggleRider,
+                    onClearRiders = creditVm::onClearRiders,
+                    onAsuransiLainChange = creditVm::onAsuransiLainChange,
+                    onMetodeChange = creditVm::onMetodeChange,
+                    onDpPersenChange = creditVm::onDpPersenChange,
+                    onTdpTargetChange = creditVm::onTdpTargetChange,
+                    onAngsuranTargetChange = creditVm::onAngsuranTargetChange,
+                    onAdminMasukPhChange = creditVm::onAdminMasukPhChange,
+                    onProvisiMasukPhChange = creditVm::onProvisiMasukPhChange,
+                    onAsuransiMasukPhChange = creditVm::onAsuransiMasukPhChange,
+                    onPakaiAddbChange = creditVm::onPakaiAddbChange,
+                    onCalculate = creditVm::onCalculate,
+                    onReset = creditVm::onResetForm,
+                    onOpenSettings = onOpenSettings,
+                    onOpenAiAssistant = onOpenAiAssistant,
+                    contentWindowInsets = contentWindowInsets,
+                    applyBottomBarNavPadding = applyBottomBarNavPadding
+                )
+            }
+            AppTab.BUNGA -> {
+                val interestState by interestVm.uiState.collectAsStateWithLifecycle()
+                InterestConverterScreen(
+                    uiState = interestState,
+                    onModeChange = interestVm::onModeChange,
+                    onTimingChange = interestVm::onTimingChange,
+                    onRateChange = interestVm::onRateChange,
+                    onTenorChange = interestVm::onTenorChange,
+                    onCalculate = interestVm::onCalculate,
+                    onSwapWithResult = interestVm::onSwapWithResult,
+                    onReset = interestVm::onReset,
+                    onOpenSettings = onOpenSettings,
+                    onOpenAiAssistant = onOpenAiAssistant,
+                    contentWindowInsets = contentWindowInsets
+                )
+            }
+            AppTab.ASURANSI -> {
+                val insuranceState by insuranceVm.uiState.collectAsStateWithLifecycle()
+                InsuranceProjectionScreen(
+                    uiState = insuranceState,
+                    onKategoriChange = insuranceVm::onKategoriChange,
+                    onWilayahChange = insuranceVm::onWilayahChange,
+                    onOtrChange = insuranceVm::onOtrChange,
+                    onTjhOptionChange = insuranceVm::onTjhOptionChange,
+                    onToggleRider = insuranceVm::onToggleRider,
+                    onClearRiders = insuranceVm::onClearRiders,
+                    onAsuransiLainChange = insuranceVm::onAsuransiLainChange,
+                    onTenorChange = insuranceVm::onTenorChange,
+                    onCalculate = insuranceVm::onCalculate,
+                    onReset = insuranceVm::onReset,
+                    onOpenSettings = onOpenSettings,
+                    onOpenAiAssistant = onOpenAiAssistant,
+                    contentWindowInsets = contentWindowInsets
+                )
+            }
             AppTab.PDF -> PdfViewerScreen(
                 selectedUri = selectedPdfUri,
                 onUriSelected = onPdfUriSelected,

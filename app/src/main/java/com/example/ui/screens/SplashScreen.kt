@@ -73,41 +73,41 @@ fun SplashScreen(
         launch {
             logoAlpha.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing)
+                animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
             )
         }
         launch {
             logoScale.animateTo(
                 targetValue = 1f,
                 animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessLow
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMedium
                 )
             )
         }
         launch {
-            delay(200)
+            delay(100)
             launch {
                 textAlpha.animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(durationMillis = 450, easing = FastOutSlowInEasing)
+                    animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
                 )
             }
             launch {
                 textOffsetY.animateTo(
                     targetValue = 0f,
-                    animationSpec = tween(durationMillis = 450, easing = FastOutSlowInEasing)
+                    animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
                 )
             }
         }
         launch {
-            delay(150)
+            delay(80)
             progress.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 1350, easing = FastOutSlowInEasing)
+                animationSpec = tween(durationMillis = 720, easing = FastOutSlowInEasing)
             )
         }
-        delay(1650)
+        delay(850)
         onFinished()
     }
 

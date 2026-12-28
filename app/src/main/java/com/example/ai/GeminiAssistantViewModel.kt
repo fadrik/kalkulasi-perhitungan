@@ -200,6 +200,33 @@ class GeminiAssistantViewModel : ViewModel() {
         return false
     }
 
+    private fun formatAiErrorMessage(
+        e: Exception,
+        languageCode: String,
+        genericErrorMessage: String
+    ): String {
+        val raw = e.localizedMessage ?: e.message ?: genericErrorMessage
+        val lower = raw.lowercase()
+        val isEnglish = languageCode == "en"
+        return when {
+            "default firebaseapp is not initialized" in lower -> {
+                if (isEnglish) {
+                    "Firebase configuration (google-services.json) is missing in this APK build. Rebuild from AI Studio or add google-services.json to your repository.\n($raw)"
+                } else {
+                    "Konfigurasi Firebase (google-services.json) tidak ditemukan di build APK ini. Bangun APK langsung dari AI Studio atau sertakan google-services.json.\n($raw)"
+                }
+            }
+            "app check" in lower || "403" in lower -> {
+                if (isEnglish) {
+                    "App Check verification failed for this build. Use an AI Studio build or signed Release APK.\n($raw)"
+                } else {
+                    "Verifikasi App Check gagal untuk build ini. Gunakan APK dari AI Studio atau build Release bertanda tangan.\n($raw)"
+                }
+            }
+            else -> raw
+        }
+    }
+
     private suspend fun <T> runWithFallback(
         primary: GenerativeModel = primaryModel,
         fallback: GenerativeModel = fallbackModel,
@@ -361,7 +388,7 @@ class GeminiAssistantViewModel : ViewModel() {
                 _uiState.update {
                     it.copy(
                         responseState = AiResponseState.Error(
-                            e.localizedMessage ?: genericErrorMessage
+                            formatAiErrorMessage(e, languageCode, genericErrorMessage)
                         ),
                         canRetry = true
                     )
@@ -611,7 +638,7 @@ class GeminiAssistantViewModel : ViewModel() {
                 _uiState.update {
                     it.copy(
                         responseState = AiResponseState.Error(
-                            e.localizedMessage ?: genericErrorMessage
+                            formatAiErrorMessage(e, languageCode, genericErrorMessage)
                         ),
                         canRetry = true
                     )

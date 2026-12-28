@@ -113,6 +113,14 @@ object CreditCalculator {
         return cleaned.toDoubleOrNull() ?: 0.0
     }
 
+    private val rupiahFormatter = object : ThreadLocal<DecimalFormat>() {
+        override fun initialValue(): DecimalFormat = DecimalFormat("#,##0", groupingSymbols)
+    }
+
+    private val rupiahDecimalFormatter = object : ThreadLocal<DecimalFormat>() {
+        override fun initialValue(): DecimalFormat = DecimalFormat("#,##0.00", groupingSymbols)
+    }
+
     fun formatRupiahInput(raw: String): String {
         val digitsOnly = raw.filter { it.isDigit() }
         if (digitsOnly.isEmpty()) return ""
@@ -122,7 +130,7 @@ object CreditCalculator {
     }
 
     fun formatNumber(value: Long): String {
-        val df = DecimalFormat("#,##0", groupingSymbols)
+        val df = rupiahFormatter.get() ?: DecimalFormat("#,##0", groupingSymbols)
         return df.format(value)
     }
 
@@ -138,8 +146,18 @@ object CreditCalculator {
         return String.format(Locale.US, "%.2f%%", value)
     }
 
+    fun formatInsuranceRatePercent(value: Double): String {
+        val scaledThousandths = (value * 1000.0).roundToLong()
+        return if (scaledThousandths % 10L != 0L) {
+            String.format(Locale.US, "%.3f%%", value)
+        } else {
+            String.format(Locale.US, "%.2f%%", value)
+        }
+    }
+
     fun formatDecimalTwo(value: Double): String {
-        return String.format(Locale.US, "%.2f", value)
+        val df = rupiahDecimalFormatter.get() ?: DecimalFormat("#,##0.00", groupingSymbols)
+        return df.format(value)
     }
 
     /** Rounds installment up to the nearest Rp 1.000 (standard Indonesian auto-leasing rounding). */

@@ -2,6 +2,7 @@ package com.example.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import com.example.data.AppPreferences
 import com.example.domain.CreditCalculator
 import com.example.model.CreditSimulationInput
@@ -15,10 +16,14 @@ import com.example.model.MetodePerhitungan
 import com.example.model.PaketKredit
 import com.example.model.TjhOption
 import com.example.model.Wilayah
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 enum class AppScreen {
     INPUT,
@@ -50,12 +55,37 @@ class CreditSimulationViewModel(
     )
     val uiState: StateFlow<CreditSimulationUiState> = _uiState.asStateFlow()
 
+    private var persistJob: Job? = null
+    private var hasPendingSave = false
+
+    private fun schedulePersist(input: CreditSimulationInput) {
+        if (prefs == null) return
+        hasPendingSave = true
+        persistJob?.cancel()
+        persistJob = viewModelScope.launch(Dispatchers.IO) {
+            delay(250)
+            prefs.saveCreditInput(input)
+            hasPendingSave = false
+        }
+    }
+
     private fun updateAndPersist(transform: (CreditSimulationUiState) -> CreditSimulationUiState) {
+        var latestInput: CreditSimulationInput? = null
         _uiState.update { state ->
             val updated = transform(state)
-            prefs?.saveCreditInput(updated.input)
+            latestInput = updated.input
             updated
         }
+        latestInput?.let(::schedulePersist)
+    }
+
+    override fun onCleared() {
+        persistJob?.cancel()
+        if (hasPendingSave) {
+            prefs?.saveCreditInput(_uiState.value.input)
+            hasPendingSave = false
+        }
+        super.onCleared()
     }
 
     fun onPaketChange(paket: PaketKredit) {
@@ -324,6 +354,8 @@ class CreditSimulationViewModel(
             return
         }
 
+        persistJob?.cancel()
+        hasPendingSave = false
         prefs?.saveCreditInput(current)
 
         CreditCalculator.calculateAllTenors(current)
@@ -361,6 +393,8 @@ class CreditSimulationViewModel(
     }
 
     fun onResetForm() {
+        persistJob?.cancel()
+        hasPendingSave = false
         prefs?.clearCreditInput()
         _uiState.value = CreditSimulationUiState()
     }

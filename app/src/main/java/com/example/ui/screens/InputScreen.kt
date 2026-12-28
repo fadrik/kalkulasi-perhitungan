@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -59,6 +60,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -192,62 +194,13 @@ fun InputScreen(
                     scrolledContainerColor = MaterialTheme.colorScheme.surface
                 )
             )
-        },
-        bottomBar = {
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 2.dp,
-                shadowElevation = 4.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(if (applyBottomBarNavPadding) Modifier.navigationBarsPadding() else Modifier)
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    val (calcBtnShape, calcBtnInteraction) = rememberExpressiveButtonShape(
-                        restRadius = 26.dp,
-                        pressedRadius = 12.dp
-                    )
-                    Button(
-                        onClick = onCalculate,
-                        shape = calcBtnShape,
-                        interactionSource = calcBtnInteraction,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        ),
-                        contentPadding = PaddingValues(vertical = 15.dp, horizontal = 24.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .widthIn(max = 600.dp)
-                            .testTag("calculate_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Calculate,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = s.calculateSimulationBtn,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
         }
     ) { innerPadding ->
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
                 .imePadding(),
             contentAlignment = Alignment.TopCenter
         ) {
@@ -418,7 +371,50 @@ fun InputScreen(
                     )
                 }
 
-                Spacer(Modifier.height(12.dp))
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val (calcBtnShape, calcBtnInteraction) = rememberExpressiveButtonShape(
+                        restRadius = 24.dp,
+                        pressedRadius = 12.dp
+                    )
+                    Button(
+                        onClick = onCalculate,
+                        shape = calcBtnShape,
+                        interactionSource = calcBtnInteraction,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
+                        contentPadding = PaddingValues(vertical = 14.dp, horizontal = 24.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 600.dp)
+                            .testTag("calculate_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Calculate,
+                            contentDescription = null,
+                            modifier = Modifier.size(19.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = s.calculateSimulationBtn,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Spacer(
+                    Modifier
+                        .then(if (applyBottomBarNavPadding) Modifier.navigationBarsPadding() else Modifier)
+                        .height(16.dp)
+                )
             }
         }
     }
@@ -642,10 +638,16 @@ private fun FinancingTermsSection(
                             )
                         }
                     }
+                    val onBungaYearChange = remember(year, onBungaForYearChange) {
+                        { value: String -> onBungaForYearChange(year, value) }
+                    }
+                    val onProvisiYearChange = remember(year, onProvisiForYearChange) {
+                        { value: String -> onProvisiForYearChange(year, value) }
+                    }
                     DecimalTextField(
                         label = s.interestShortLabel,
                         value = input.effectiveBungaForYear(year),
-                        onValueChange = { onBungaForYearChange(year, it) },
+                        onValueChange = onBungaYearChange,
                         placeholder = if (input.isSmartcash) "0" else "3.5",
                         enabled = !input.isSmartcash,
                         modifier = Modifier.weight(1f),
@@ -654,7 +656,7 @@ private fun FinancingTermsSection(
                     DecimalTextField(
                         label = s.provisionShortLabel,
                         value = input.provisiForYear(year),
-                        onValueChange = { onProvisiForYearChange(year, it) },
+                        onValueChange = onProvisiYearChange,
                         placeholder = "1.5",
                         modifier = Modifier.weight(1f),
                         testTag = "input_provisi_y$year"
