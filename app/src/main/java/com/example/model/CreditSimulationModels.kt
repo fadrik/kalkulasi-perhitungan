@@ -136,11 +136,11 @@ const val MAX_CREDIT_TENOR_YEARS = 7
 data class CreditSimulationInput(
     val paket: PaketKredit = PaketKredit.PAKET_A,
     val wilayah: Wilayah = Wilayah.WILAYAH_3,
-    val kategori: KategoriKendaraan = KategoriKendaraan.PC,
+    val kategori: KategoriKendaraan = KategoriKendaraan.LCV,
     val namaUnit: String = "",
     val otrText: String = "",
     val tenorBulan: Int = 12,
-    val jenisAsuransi: JenisAsuransi = JenisAsuransi.ALL_RISK,
+    val jenisAsuransi: JenisAsuransi = JenisAsuransi.TLO,
     val bungaText: String = "0",
     val provisiText: String = "0",
     val bungaPerTenor: Map<Int, String> = emptyMap(),

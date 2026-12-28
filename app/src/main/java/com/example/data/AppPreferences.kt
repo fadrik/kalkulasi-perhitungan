@@ -65,8 +65,8 @@ class AppPreferences(context: Context) {
     fun loadCreditInput(): CreditSimulationInput {
         val paket = enumOrDefault(prefs.getString(KEY_CR_PAKET, null), PaketKredit.PAKET_A)
         val wilayah = enumOrDefault(prefs.getString(KEY_CR_WILAYAH, null), Wilayah.WILAYAH_3)
-        val kategori = enumOrDefault(prefs.getString(KEY_CR_KATEGORI, null), KategoriKendaraan.PC)
-        val jenisAsuransi = enumOrDefault(prefs.getString(KEY_CR_ASURANSI, null), JenisAsuransi.ALL_RISK)
+        val kategori = enumOrDefault(prefs.getString(KEY_CR_KATEGORI, null), KategoriKendaraan.LCV)
+        val jenisAsuransi = enumOrDefault(prefs.getString(KEY_CR_ASURANSI, null), JenisAsuransi.TLO)
         val tjhOption = enumOrDefault(prefs.getString(KEY_CR_TJH, null), TjhOption.NONE)
         val metode = enumOrDefault(prefs.getString(KEY_CR_METODE, null), MetodePerhitungan.PERSEN)
         val ridersRaw = prefs.getString(KEY_CR_RIDERS, "").orEmpty()

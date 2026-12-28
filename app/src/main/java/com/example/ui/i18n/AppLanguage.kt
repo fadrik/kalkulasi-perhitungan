@@ -451,6 +451,28 @@ interface AppStrings {
     val insuranceSummaryTitle: (Int) -> String
     val insuranceTotalDiffLabel: String
 
+    // Cloud Sync & Google Sign-In
+    val cloudOpenDesc: String
+    val cloudSyncTitle: String
+    val cloudSyncSubtitle: String
+    val cloudSignInTitle: String
+    val cloudSignInDesc: String
+    val cloudSignInButton: String
+    val cloudSignOutButton: String
+    val cloudSignedInLabel: String
+    val cloudSaveCurrentBtn: String
+    val cloudSaveDialogTitle: String
+    val cloudEditDialogTitle: String
+    val cloudTitleFieldLabel: String
+    val cloudNoteFieldLabel: String
+    val cloudEmptyTitle: String
+    val cloudEmptyDesc: String
+    val cloudInstallmentLabel: String
+    val cloudTapToLoadHint: String
+    val cloudSettingsSectionTitle: String
+    val cloudSettingsNotSignedIn: String
+    val cloudSettingsOpenBtn: String
+
     fun themeModeLabel(mode: ThemeMode): String = when (mode) {
         ThemeMode.SYSTEM -> if (code == "en") "System" else "Sistem"
         ThemeMode.LIGHT -> if (code == "en") "Light" else "Terang"

@@ -37,6 +37,8 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.CloudQueue
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Percent
@@ -110,6 +112,8 @@ fun ResultScreen(
     onSelectTenorYear: (Int) -> Unit = {},
     onBackToInput: () -> Unit,
     onOpenAiAssistant: () -> Unit = {},
+    onOpenCloudSync: () -> Unit = {},
+    isCloudSignedIn: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     BackHandler(onBack = onBackToInput)
@@ -191,6 +195,16 @@ fun ResultScreen(
                         Icon(
                             imageVector = Icons.Rounded.AutoAwesome,
                             contentDescription = s.aiOpenDesc,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    IconButton(
+                        onClick = onOpenCloudSync,
+                        modifier = Modifier.testTag("result_open_cloud_sync_button")
+                    ) {
+                        Icon(
+                            imageVector = if (isCloudSignedIn) Icons.Rounded.CloudDone else Icons.Rounded.CloudQueue,
+                            contentDescription = s.cloudOpenDesc,
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }

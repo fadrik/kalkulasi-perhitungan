@@ -1,0 +1,170 @@
+{
+  "entities": {
+    "SavedSimulation": {
+      "title": "SavedSimulation",
+      "description": "A user's saved vehicle credit simulation configuration and summary stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the simulation owner."
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title of the saved simulation (e.g., vehicle name or summary)."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional customer or dealer note."
+        },
+        "paket": {
+          "type": "string",
+          "description": "PaketKredit enum name."
+        },
+        "wilayah": {
+          "type": "string",
+          "description": "Wilayah enum name."
+        },
+        "kategori": {
+          "type": "string",
+          "description": "KategoriKendaraan enum name."
+        },
+        "namaUnit": {
+          "type": "string",
+          "description": "Vehicle model name."
+        },
+        "otrText": {
+          "type": "string",
+          "description": "Vehicle OTR price text."
+        },
+        "tenorBulan": {
+          "type": "integer",
+          "description": "Tenor in months (12 to 84)."
+        },
+        "jenisAsuransi": {
+          "type": "string",
+          "description": "JenisAsuransi enum name."
+        },
+        "bungaText": {
+          "type": "string",
+          "description": "Active annual flat interest rate text."
+        },
+        "provisiText": {
+          "type": "string",
+          "description": "Active provision percentage text."
+        },
+        "bungaPerTenor": {
+          "type": "object",
+          "description": "Optional map of year index (1..7) string to interest rate string."
+        },
+        "provisiPerTenor": {
+          "type": "object",
+          "description": "Optional map of year index (1..7) string to provision rate string."
+        },
+        "adminText": {
+          "type": "string",
+          "description": "Admin fee text."
+        },
+        "tjhOption": {
+          "type": "string",
+          "description": "TjhOption enum name."
+        },
+        "riders": {
+          "type": "array",
+          "description": "Up to 3 InsuranceRider enum names."
+        },
+        "asuransiLainText": {
+          "type": "string",
+          "description": "Additional manual annual insurance fee text."
+        },
+        "metode": {
+          "type": "string",
+          "description": "MetodePerhitungan enum name."
+        },
+        "dpPersenText": {
+          "type": "string",
+          "description": "Down payment percentage text."
+        },
+        "tdpTargetText": {
+          "type": "string",
+          "description": "Target TDP text."
+        },
+        "angsuranTargetText": {
+          "type": "string",
+          "description": "Target installment text."
+        },
+        "adminMasukPH": {
+          "type": "boolean",
+          "description": "Whether admin fee is capitalized into PH."
+        },
+        "provisiMasukPH": {
+          "type": "boolean",
+          "description": "Whether provision is capitalized into PH."
+        },
+        "asuransiMasukPH": {
+          "type": "boolean",
+          "description": "Whether insurance is capitalized into PH."
+        },
+        "pakaiADDB": {
+          "type": "boolean",
+          "description": "Whether ADDB installment scheme is active."
+        },
+        "angsuranBulat": {
+          "type": "integer",
+          "description": "Rounded monthly installment in Rupiah."
+        },
+        "tdpBulat": {
+          "type": "integer",
+          "description": "Rounded Total Down Payment in Rupiah."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "paket",
+        "wilayah",
+        "kategori",
+        "namaUnit",
+        "otrText",
+        "tenorBulan",
+        "jenisAsuransi",
+        "bungaText",
+        "provisiText",
+        "adminText",
+        "tjhOption",
+        "riders",
+        "asuransiLainText",
+        "metode",
+        "dpPersenText",
+        "tdpTargetText",
+        "angsuranTargetText",
+        "adminMasukPH",
+        "provisiMasukPH",
+        "asuransiMasukPH",
+        "pakaiADDB",
+        "angsuranBulat",
+        "tdpBulat",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/saved_simulations/{simulationId}": {
+      "schema": {
+        "$ref": "#/entities/SavedSimulation"
+      },
+      "description": "Per-user saved credit simulation history scoped strictly to the authenticated user's UID."
+    }
+  }
+}

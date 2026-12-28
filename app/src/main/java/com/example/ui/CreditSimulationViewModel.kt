@@ -399,6 +399,28 @@ class CreditSimulationViewModel(
         _uiState.value = CreditSimulationUiState()
     }
 
+    fun loadSavedInput(input: CreditSimulationInput) {
+        persistJob?.cancel()
+        hasPendingSave = false
+        prefs?.saveCreditInput(input)
+        val calculated = CreditCalculator.calculateAllTenors(input).getOrNull()
+        val primary = calculated?.let { results ->
+            results[input.tenorTahun] ?: results.values.lastOrNull()
+        }
+        _uiState.update { state ->
+            state.copy(
+                input = input,
+                result = primary,
+                tenorResults = calculated ?: emptyMap(),
+                selectedResultTenorYear = primary?.tenorTahun,
+                currentScreen = if (primary != null) AppScreen.RESULT else AppScreen.INPUT,
+                otrError = null,
+                targetError = null,
+                errorMessage = null
+            )
+        }
+    }
+
     fun applyAiCalculation(
         input: CreditSimulationInput,
         result: CreditSimulationResult,

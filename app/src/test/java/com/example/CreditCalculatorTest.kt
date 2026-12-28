@@ -392,4 +392,11 @@ class CreditCalculatorTest {
         assertEquals("0.075%", CreditCalculator.formatInsuranceRatePercent(0.075))
         assertEquals("0.455%", CreditCalculator.formatInsuranceRatePercent(0.455))
     }
+
+    @Test
+    fun creditSimulationDefaultsToLcvAndTlo() {
+        val defaultInput = CreditSimulationInput()
+        assertEquals(KategoriKendaraan.LCV, defaultInput.kategori)
+        assertEquals(JenisAsuransi.TLO, defaultInput.jenisAsuransi)
+    }
 }

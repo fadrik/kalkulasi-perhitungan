@@ -33,6 +33,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Calculate
+import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.CloudQueue
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Info
@@ -124,6 +126,8 @@ fun InputScreen(
     onReset: () -> Unit,
     onOpenSettings: () -> Unit = {},
     onOpenAiAssistant: () -> Unit = {},
+    onOpenCloudSync: () -> Unit = {},
+    isCloudSignedIn: Boolean = false,
     contentWindowInsets: WindowInsets = WindowInsets.safeDrawing,
     applyBottomBarNavPadding: Boolean = true,
     modifier: Modifier = Modifier
@@ -166,6 +170,16 @@ fun InputScreen(
                             imageVector = Icons.Rounded.AutoAwesome,
                             contentDescription = s.aiOpenDesc,
                             tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    IconButton(
+                        onClick = onOpenCloudSync,
+                        modifier = Modifier.testTag("open_cloud_sync_button")
+                    ) {
+                        Icon(
+                            imageVector = if (isCloudSignedIn) Icons.Rounded.CloudDone else Icons.Rounded.CloudQueue,
+                            contentDescription = s.cloudOpenDesc,
+                            tint = if (isCloudSignedIn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     IconButton(
