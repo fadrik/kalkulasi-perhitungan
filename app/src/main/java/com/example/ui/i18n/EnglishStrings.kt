@@ -405,26 +405,4 @@ object EnglishStrings : AppStrings {
     override val clearSearchDesc = "Clear search"
     override val insuranceSummaryTitle: (Int) -> String = { "Projection Summary ($it Yr)" }
     override val insuranceTotalDiffLabel = "Total Premium Diff."
-
-    // Cloud Sync & Google Sign-In
-    override val cloudOpenDesc = "Cloud sync & saved simulations"
-    override val cloudSyncTitle = "Saved Simulations (Cloud)"
-    override val cloudSyncSubtitle = "Sync credit simulations with Google & Firestore"
-    override val cloudSignInTitle = "Sign in with Google"
-    override val cloudSignInDesc = "Sign in with your Google account to save, add notes, and sync your credit simulations across devices."
-    override val cloudSignInButton = "Sign in with Google"
-    override val cloudSignOutButton = "Sign out"
-    override val cloudSignedInLabel = "Google Account Connected"
-    override val cloudSaveCurrentBtn = "Save Active Simulation to Cloud"
-    override val cloudSaveDialogTitle = "Save to Cloud"
-    override val cloudEditDialogTitle = "Edit Title & Note"
-    override val cloudTitleFieldLabel = "Simulation Title"
-    override val cloudNoteFieldLabel = "Note (Optional)"
-    override val cloudEmptyTitle = "No saved simulations yet"
-    override val cloudEmptyDesc = "Calculate a credit simulation first, then tap Save Active Simulation to store it in the cloud."
-    override val cloudInstallmentLabel = "Installment"
-    override val cloudTapToLoadHint = "Tap card to load into calculator"
-    override val cloudSettingsSectionTitle = "Google Account & Cloud Sync"
-    override val cloudSettingsNotSignedIn = "Not signed in. Sign in to sync simulations."
-    override val cloudSettingsOpenBtn = "Open Cloud"
 }

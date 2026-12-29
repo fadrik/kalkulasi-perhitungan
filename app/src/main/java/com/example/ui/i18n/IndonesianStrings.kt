@@ -405,26 +405,4 @@ object IndonesianStrings : AppStrings {
     override val clearSearchDesc = "Hapus pencarian"
     override val insuranceSummaryTitle: (Int) -> String = { "Ringkasan Proyeksi ($it Tahun)" }
     override val insuranceTotalDiffLabel = "Selisih Total Premi"
-
-    // Cloud Sync & Google Sign-In
-    override val cloudOpenDesc = "Riwayat & sinkronisasi cloud"
-    override val cloudSyncTitle = "Simulasi Tersimpan (Cloud)"
-    override val cloudSyncSubtitle = "Sinkronisasi simulasi kredit via Google & Firestore"
-    override val cloudSignInTitle = "Masuk dengan Google"
-    override val cloudSignInDesc = "Masuk dengan akun Google Anda untuk menyimpan, mengelola catatan, dan menyinkronkan riwayat simulasi kredit lintas perangkat."
-    override val cloudSignInButton = "Masuk dengan Google"
-    override val cloudSignOutButton = "Keluar"
-    override val cloudSignedInLabel = "Akun Google Terhubung"
-    override val cloudSaveCurrentBtn = "Simpan Simulasi Aktif ke Cloud"
-    override val cloudSaveDialogTitle = "Simpan ke Cloud"
-    override val cloudEditDialogTitle = "Edit Judul & Catatan"
-    override val cloudTitleFieldLabel = "Judul Simulasi"
-    override val cloudNoteFieldLabel = "Catatan (Opsional)"
-    override val cloudEmptyTitle = "Belum ada simulasi tersimpan"
-    override val cloudEmptyDesc = "Hitung simulasi kredit terlebih dahulu, lalu tekan Simpan Simulasi Aktif untuk menyimpannya ke cloud."
-    override val cloudInstallmentLabel = "Angsuran"
-    override val cloudTapToLoadHint = "Ketuk kartu untuk memuat ulang ke kalkulator"
-    override val cloudSettingsSectionTitle = "Akun Google & Cloud Sync"
-    override val cloudSettingsNotSignedIn = "Belum masuk. Masuk untuk sinkronisasi simulasi."
-    override val cloudSettingsOpenBtn = "Buka Cloud"
 }

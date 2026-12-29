@@ -24,8 +24,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CloudDone
-import androidx.compose.material.icons.rounded.CloudQueue
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.DocumentScanner
@@ -66,7 +64,6 @@ import com.example.ui.i18n.AppLanguage
 import com.example.ui.i18n.appStrings
 import com.example.ui.theme.AppAccentColor
 import com.example.ui.theme.ThemeMode
-import com.google.firebase.auth.FirebaseUser
 
 private const val APP_VERSION_LABEL = "v3"
 private const val SUPPORT_EMAIL = "fadrichome7@gmail.com"
@@ -80,8 +77,6 @@ fun SettingsSheet(
     onThemeModeChange: (ThemeMode) -> Unit,
     onAccentColorChange: (AppAccentColor) -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
-    currentUser: FirebaseUser? = null,
-    onOpenCloudSync: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -294,55 +289,6 @@ fun SettingsSheet(
                                 Spacer(modifier = Modifier.weight(1f))
                             }
                         }
-                    }
-                }
-            }
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-            // Akun Google & Cloud Sync
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(
-                        imageVector = if (currentUser != null) Icons.Rounded.CloudDone else Icons.Rounded.CloudQueue,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = s.cloudSettingsSectionTitle,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = currentUser?.email?.takeIf { it.isNotBlank() }
-                                ?: currentUser?.displayName?.takeIf { it.isNotBlank() }
-                                ?: s.cloudSettingsNotSignedIn,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            onDismiss()
-                            onOpenCloudSync()
-                        },
-                        modifier = Modifier.testTag("settings_open_cloud_button")
-                    ) {
-                        Text(s.cloudSettingsOpenBtn, maxLines = 1)
                     }
                 }
             }

@@ -58,7 +58,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ai.AiCalculationAction
@@ -66,19 +65,14 @@ import com.example.ai.AiTargetFeature
 import com.example.ai.GeminiAssistantViewModel
 import com.example.ai.configureAppCheck
 import com.example.data.AppPreferences
-import com.example.data.attemptAutoSignIn
-import com.example.data.authStateFlow
 import com.example.domain.ScanPageItem
 import com.example.ui.AppScreen
 import com.example.ui.CreditSimulationViewModel
 import com.example.ui.InsuranceProjectionViewModel
 import com.example.ui.InterestConverterViewModel
-import com.example.ui.components.CloudSyncSheet
 import com.example.ui.components.GeminiAssistantSheet
 import com.example.ui.components.SettingsSheet
 import com.example.ui.i18n.AppStrings
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
 import com.example.ui.i18n.AppLanguage
 import com.example.ui.i18n.LocalAppLanguage
 import com.example.ui.i18n.LocalAppStrings
@@ -201,29 +195,12 @@ private fun MainAppContent(
     onAccentColorChange: (AppAccentColor) -> Unit,
     onLanguageChange: (AppLanguage) -> Unit
 ) {
-    val context = LocalContext.current
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showAiAssistant by rememberSaveable { mutableStateOf(false) }
-    var showCloudSync by rememberSaveable { mutableStateOf(false) }
     var aiAttachResultContext by rememberSaveable { mutableStateOf(false) }
     var selectedPdfUri by remember { mutableStateOf<Uri?>(null) }
     var scannerDraftPages by remember { mutableStateOf<List<ScanPageItem>>(emptyList()) }
     var scannerDraftTitle by remember { mutableStateOf("") }
-
-    val auth = remember { Firebase.auth }
-    val currentUser by remember(auth) { auth.authStateFlow() }
-        .collectAsStateWithLifecycle(initialValue = auth.currentUser)
-    val credentialManager = remember(context) { CredentialManager.create(context) }
-
-    LaunchedEffect(Unit) {
-        attemptAutoSignIn(
-            context = context,
-            credentialManager = credentialManager,
-            onAuthSuccess = {},
-            onUnauthenticated = {},
-            scope = this
-        )
-    }
 
     val creditVm: CreditSimulationViewModel = viewModel(factory = CreditSimulationViewModel.Factory(prefs))
     val interestVm: InterestConverterViewModel = viewModel(factory = InterestConverterViewModel.Factory(prefs))
@@ -266,9 +243,7 @@ private fun MainAppContent(
                         onOpenAiAssistant = {
                             aiAttachResultContext = true
                             showAiAssistant = true
-                        },
-                        onOpenCloudSync = { showCloudSync = true },
-                        isCloudSignedIn = currentUser != null
+                        }
                     )
                 }
             } else if (useRail) {
@@ -328,8 +303,6 @@ private fun MainAppContent(
                                 aiAttachResultContext = false
                                 showAiAssistant = true
                             },
-                            onOpenCloudSync = { showCloudSync = true },
-                            isCloudSignedIn = currentUser != null,
                             contentWindowInsets = WindowInsets.statusBars,
                             applyBottomBarNavPadding = true
                         )
@@ -402,8 +375,6 @@ private fun MainAppContent(
                                 aiAttachResultContext = false
                                 showAiAssistant = true
                             },
-                            onOpenCloudSync = { showCloudSync = true },
-                            isCloudSignedIn = currentUser != null,
                             contentWindowInsets = WindowInsets.statusBars,
                             applyBottomBarNavPadding = false
                         )
@@ -420,22 +391,7 @@ private fun MainAppContent(
                 onThemeModeChange = onThemeModeChange,
                 onAccentColorChange = onAccentColorChange,
                 onLanguageChange = onLanguageChange,
-                currentUser = currentUser,
-                onOpenCloudSync = { showCloudSync = true },
                 onDismiss = { showSettings = false }
-            )
-        }
-
-        if (showCloudSync) {
-            val creditState by creditVm.uiState.collectAsStateWithLifecycle()
-            CloudSyncSheet(
-                currentUser = currentUser,
-                activeCreditResult = creditState.activeResult,
-                onLoadSavedInput = { loadedInput ->
-                    creditVm.loadSavedInput(loadedInput)
-                    selectTab(AppTab.KREDIT)
-                },
-                onDismiss = { showCloudSync = false }
             )
         }
 
@@ -504,8 +460,6 @@ private fun TabContent(
     onOpenPdfInTab: (Uri) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAiAssistant: () -> Unit,
-    onOpenCloudSync: () -> Unit,
-    isCloudSignedIn: Boolean,
     contentWindowInsets: WindowInsets,
     applyBottomBarNavPadding: Boolean
 ) {
@@ -547,8 +501,6 @@ private fun TabContent(
                     onReset = creditVm::onResetForm,
                     onOpenSettings = onOpenSettings,
                     onOpenAiAssistant = onOpenAiAssistant,
-                    onOpenCloudSync = onOpenCloudSync,
-                    isCloudSignedIn = isCloudSignedIn,
                     contentWindowInsets = contentWindowInsets,
                     applyBottomBarNavPadding = applyBottomBarNavPadding
                 )
