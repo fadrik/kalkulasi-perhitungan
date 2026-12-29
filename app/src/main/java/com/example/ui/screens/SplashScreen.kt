@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.BuildConfig
 import com.example.R
 import com.example.ui.i18n.appStrings
 import kotlinx.coroutines.delay
@@ -229,7 +230,7 @@ fun SplashScreen(
                     color = Color(0xFFF1F5FC)
                 ) {
                     Text(
-                        text = "${s.splashVersionPrefix} 3.0",
+                        text = "${s.splashVersionPrefix} ${BuildConfig.VERSION_NAME}",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = SplashSubtitle,

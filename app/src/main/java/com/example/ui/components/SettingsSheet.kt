@@ -40,7 +40,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -60,12 +59,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.example.ui.i18n.AppLanguage
 import com.example.ui.i18n.appStrings
 import com.example.ui.theme.AppAccentColor
 import com.example.ui.theme.ThemeMode
 
-private const val APP_VERSION_LABEL = "v3"
+private val APP_VERSION_LABEL = "v${BuildConfig.VERSION_NAME}"
 private const val SUPPORT_EMAIL = "fadrichome7@gmail.com"
 
 @OptIn(ExperimentalMaterial3Api::class)
