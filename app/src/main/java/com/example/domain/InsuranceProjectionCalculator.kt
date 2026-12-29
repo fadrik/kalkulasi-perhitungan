@@ -1,5 +1,6 @@
 package com.example.domain
 
+import androidx.compose.runtime.Immutable
 import com.example.model.InsuranceRider
 import com.example.model.JenisAsuransi
 import com.example.model.KategoriKendaraan
@@ -7,6 +8,7 @@ import com.example.model.MAX_INSURANCE_RIDERS
 import com.example.model.TjhOption
 import com.example.model.Wilayah
 
+@Immutable
 data class InsuranceProjectionInput(
     val kategori: KategoriKendaraan = KategoriKendaraan.PC,
     val wilayah: Wilayah = Wilayah.WILAYAH_3,
@@ -17,6 +19,7 @@ data class InsuranceProjectionInput(
     val tenorTahun: Int = 1
 )
 
+@Immutable
 data class InsuranceYearProjection(
     val tahunKe: Int,
     val nilaiPertanggunganPersen: Int,
@@ -35,6 +38,7 @@ data class InsuranceYearProjection(
     val totalRateTlo: Double get() = rateTlo + riderRateTlo
 }
 
+@Immutable
 data class InsuranceProjectionResult(
     val input: InsuranceProjectionInput,
     val hargaOtr: Double,

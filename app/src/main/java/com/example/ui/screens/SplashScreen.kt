@@ -63,8 +63,8 @@ fun SplashScreen(
     modifier: Modifier = Modifier
 ) {
     val s = appStrings()
-    val logoScale = remember { Animatable(0.80f) }
-    val logoAlpha = remember { Animatable(0f) }
+    val logoScale = remember { Animatable(0.88f) }
+    val logoAlpha = remember { Animatable(0.85f) }
     val textAlpha = remember { Animatable(0f) }
     val textOffsetY = remember { Animatable(24f) }
     val progress = remember { Animatable(0f) }
@@ -73,41 +73,41 @@ fun SplashScreen(
         launch {
             logoAlpha.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
+                animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing)
             )
         }
         launch {
             logoScale.animateTo(
                 targetValue = 1f,
                 animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessMedium
+                    dampingRatio = 0.82f,
+                    stiffness = Spring.StiffnessLow
                 )
             )
         }
         launch {
-            delay(100)
+            delay(160)
             launch {
                 textAlpha.animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
+                    animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing)
                 )
             }
             launch {
                 textOffsetY.animateTo(
                     targetValue = 0f,
-                    animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
+                    animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing)
                 )
             }
         }
         launch {
-            delay(80)
+            delay(140)
             progress.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 720, easing = FastOutSlowInEasing)
+                animationSpec = tween(durationMillis = 1580, easing = FastOutSlowInEasing)
             )
         }
-        delay(850)
+        delay(1800)
         onFinished()
     }
 

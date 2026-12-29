@@ -1,5 +1,6 @@
 package com.example.ui
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Locale
 
+@Immutable
 data class InsuranceProjectionUiState(
     val input: InsuranceProjectionInput = InsuranceProjectionInput(),
     val result: InsuranceProjectionResult? = null,
@@ -152,6 +154,7 @@ class InsuranceProjectionViewModel(
     }
 }
 
+@Immutable
 data class InterestConverterUiState(
     val input: InterestConversionInput = InterestConversionInput(),
     val result: InterestConversionResult? = null,

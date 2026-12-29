@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,6 +30,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -231,30 +234,35 @@ fun ResultScreen(
                 .padding(innerPadding),
             contentAlignment = Alignment.TopCenter
         ) {
-            Column(
+            val listState = rememberLazyListState()
+            LazyColumn(
+                state = listState,
                 modifier = Modifier
+                    .fillMaxHeight()
                     .fillMaxWidth()
-                    .widthIn(max = 680.dp)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .widthIn(max = 680.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 // Single seamless gradient Summary Table Card
-                SummaryTableCard(
-                    result = result,
-                    availableTenorYears = availableTenorYears,
-                    selectedTenorYear = selectedTenorYear,
-                    onSelectTenorYear = onSelectTenorYear
-                )
+                item(key = "summary_card") {
+                    SummaryTableCard(
+                        result = result,
+                        availableTenorYears = availableTenorYears,
+                        selectedTenorYear = selectedTenorYear,
+                        onSelectTenorYear = onSelectTenorYear
+                    )
+                }
 
                 // 4 Breakdown Accordion Cards
-                ExpandableBreakdownCard(
-                    title = s.resultBreakdownPhTitle,
-                    icon = Icons.Rounded.AccountBalanceWallet,
-                    expanded = expandPh,
-                    onToggle = { expandPh = !expandPh },
-                    testTag = "card_breakdown_ph"
-                ) {
+                item(key = "breakdown_ph") {
+                    ExpandableBreakdownCard(
+                        title = s.resultBreakdownPhTitle,
+                        icon = Icons.Rounded.AccountBalanceWallet,
+                        expanded = expandPh,
+                        onToggle = { expandPh = !expandPh },
+                        testTag = "card_breakdown_ph"
+                    ) {
                     DetailLine(s.resultPrincipalLabel, CreditCalculator.formatRupiah(result.details.pokokAwal))
                     if (result.input.provisiMasukPH) {
                         DetailLine(
@@ -309,7 +317,9 @@ fun ResultScreen(
                         text = s.resultTotalPhFormula(CreditCalculator.formatRupiah(result.details.pokokHutang))
                     )
                 }
+                }
 
+                item(key = "breakdown_bunga") {
                 ExpandableBreakdownCard(
                     title = s.resultBreakdownInterestTitle,
                     icon = Icons.Rounded.Percent,
@@ -342,7 +352,9 @@ fun ResultScreen(
                         )
                     )
                 }
+                }
 
+                item(key = "breakdown_asuransi") {
                 ExpandableBreakdownCard(
                     title = s.resultBreakdownInsuranceTitle,
                     icon = Icons.Rounded.Shield,
@@ -532,7 +544,9 @@ fun ResultScreen(
                         }
                     )
                 }
+                }
 
+                item(key = "breakdown_tdp") {
                 ExpandableBreakdownCard(
                     title = s.resultBreakdownTdpTitle,
                     icon = Icons.AutoMirrored.Rounded.ReceiptLong,
@@ -573,8 +587,10 @@ fun ResultScreen(
                         text = s.resultTdpBeforeRoundFormula(CreditCalculator.formatRupiah(result.details.tdpMurni))
                     )
                 }
+                }
 
                 // Action Buttons
+                item(key = "action_buttons") {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -687,8 +703,11 @@ fun ResultScreen(
                         )
                     }
                 }
+                }
 
-                Spacer(Modifier.height(16.dp))
+                item(key = "bottom_spacer") {
+                    Spacer(Modifier.height(16.dp))
+                }
             }
         }
     }

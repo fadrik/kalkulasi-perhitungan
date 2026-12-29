@@ -1,5 +1,6 @@
 package com.example.domain
 
+import androidx.compose.runtime.Immutable
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.pow
@@ -14,6 +15,7 @@ enum class InstallmentTiming(val code: String, val label: String, val shortLabel
     ADDB("b", "ADDB (Di Belakang)", "ADDB")
 }
 
+@Immutable
 data class InterestConversionInput(
     val mode: ConversionMode = ConversionMode.FLAT_TO_EFF,
     val timing: InstallmentTiming = InstallmentTiming.ADDM,
@@ -21,6 +23,7 @@ data class InterestConversionInput(
     val tenorBulanText: String = "12"
 )
 
+@Immutable
 data class InterestConversionResult(
     val mode: ConversionMode,
     val timing: InstallmentTiming,

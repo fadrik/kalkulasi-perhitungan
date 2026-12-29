@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,9 +24,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Calculate
@@ -48,6 +50,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -200,14 +203,22 @@ fun InsuranceProjectionScreen(
                 .imePadding(),
             contentAlignment = Alignment.TopCenter
         ) {
-            Column(
+            val listState = rememberLazyListState()
+            val kategoriLabel = remember(s) { { value: KategoriKendaraan -> s.kategoriLabel(value) } }
+            val wilayahLabel = remember(s) { { value: Wilayah -> s.wilayahLabel(value) } }
+            val tjhLabel = remember(s) { { value: TjhOption -> s.tjhLabel(value) } }
+            val tenorLabel = remember(s) { { value: Int -> "$value ${s.yearsLabel}" } }
+
+            LazyColumn(
+                state = listState,
                 modifier = Modifier
+                    .fillMaxHeight()
                     .fillMaxWidth()
-                    .widthIn(max = 680.dp)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .widthIn(max = 680.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                item(key = "ins_form") {
                 SectionCard(
                     title = s.insuranceCardTitle,
                     subtitle = s.insuranceCardSubtitle,
@@ -217,7 +228,7 @@ fun InsuranceProjectionScreen(
                         label = s.insuranceVehicleTypeLabel,
                         selectedValue = input.kategori,
                         options = KategoriKendaraan.entries,
-                        optionLabel = { s.kategoriLabel(it) },
+                        optionLabel = kategoriLabel,
                         onOptionSelected = onKategoriChange,
                         testTag = "ins_dropdown_kategori"
                     )
@@ -226,7 +237,7 @@ fun InsuranceProjectionScreen(
                         label = s.regionLabel,
                         selectedValue = input.wilayah,
                         options = Wilayah.entries,
-                        optionLabel = { s.wilayahLabel(it) },
+                        optionLabel = wilayahLabel,
                         onOptionSelected = onWilayahChange,
                         testTag = "ins_dropdown_wilayah"
                     )
@@ -244,7 +255,7 @@ fun InsuranceProjectionScreen(
                         label = s.tjhLabel,
                         selectedValue = input.tjhOption,
                         options = TjhOption.entries,
-                        optionLabel = { s.tjhLabel(it) },
+                        optionLabel = tjhLabel,
                         onOptionSelected = onTjhOptionChange,
                         testTag = "ins_dropdown_tjh"
                     )
@@ -269,7 +280,7 @@ fun InsuranceProjectionScreen(
                         label = s.tenorLabel,
                         selectedValue = input.tenorTahun,
                         options = TENOR_YEARS,
-                        optionLabel = { "$it ${s.yearsLabel}" },
+                        optionLabel = tenorLabel,
                         onOptionSelected = onTenorChange,
                         testTag = "ins_dropdown_tenor"
                     )
@@ -309,14 +320,15 @@ fun InsuranceProjectionScreen(
                         )
                     }
                 }
+                }
 
-                AnimatedVisibility(
-                    visible = result != null,
-                    enter = fadeIn(ExpressiveMotion.effectsDefault) +
-                        slideInVertically(ExpressiveMotion.spatialSlide) { it / 6 }
-                ) {
-                    if (result != null) {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (result != null) {
+                    item(key = "ins_summary") {
+                        AnimatedVisibility(
+                            visible = true,
+                            enter = fadeIn(ExpressiveMotion.effectsDefault) +
+                                slideInVertically(ExpressiveMotion.spatialSlide) { it / 6 }
+                        ) {
                             InsuranceSummaryGradientCard(
                                 title = s.insuranceSummaryTitle(result.tenorTahun),
                                 regionLabel = result.input.wilayah.shortLabel,
@@ -329,21 +341,27 @@ fun InsuranceProjectionScreen(
                                     (result.totalAllRisk - result.totalTlo).coerceAtLeast(0.0)
                                 )
                             )
+                        }
+                    }
 
-                            // Yearly cards
-                            result.years.forEach { yearItem ->
-                                YearProjectionCard(
-                                    item = yearItem,
-                                    hasTjh = result.tjhNominal > 0.0,
-                                    ridersCount = result.selectedRiders.size,
-                                    hasOtherManual = result.asuransiLainNominal > 0.0
-                                )
-                            }
+                    items(
+                        items = result.years,
+                        key = { "year_${it.tahunKe}" }
+                    ) { yearItem ->
+                        Box(modifier = Modifier.animateItem()) {
+                            YearProjectionCard(
+                                item = yearItem,
+                                hasTjh = result.tjhNominal > 0.0,
+                                ridersCount = result.selectedRiders.size,
+                                hasOtherManual = result.asuransiLainNominal > 0.0
+                            )
                         }
                     }
                 }
 
-                Spacer(Modifier.height(16.dp))
+                item(key = "bottom_spacer") {
+                    Spacer(Modifier.height(16.dp))
+                }
             }
         }
     }

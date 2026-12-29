@@ -1,5 +1,6 @@
 package com.example.ui
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -30,6 +31,7 @@ enum class AppScreen {
     RESULT
 }
 
+@Immutable
 data class CreditSimulationUiState(
     val input: CreditSimulationInput = CreditSimulationInput(),
     val currentScreen: AppScreen = AppScreen.INPUT,

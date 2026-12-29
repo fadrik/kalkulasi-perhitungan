@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -49,6 +50,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -77,6 +79,7 @@ import com.example.ui.components.SettingsSheet
 import com.example.ui.i18n.AppStrings
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
+import com.example.ui.i18n.AppLanguage
 import com.example.ui.i18n.LocalAppLanguage
 import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.screens.InputScreen
@@ -86,7 +89,9 @@ import com.example.ui.screens.PdfViewerScreen
 import com.example.ui.screens.ResultScreen
 import com.example.ui.screens.ScannerScreen
 import com.example.ui.screens.SplashScreen
+import com.example.ui.theme.AppAccentColor
 import com.example.ui.theme.MyApplicationTheme
+import com.example.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -129,11 +134,78 @@ private fun SimulasiKreditApp() {
     var themeMode by remember { mutableStateOf(prefs.loadThemeMode()) }
     var accentColor by remember { mutableStateOf(prefs.loadAccentColor()) }
     var language by remember { mutableStateOf(prefs.loadLanguage()) }
+    var showSplash by rememberSaveable { mutableStateOf(true) }
+    var mountMainContent by remember { mutableStateOf(!showSplash) }
+
+    LaunchedEffect(Unit) {
+        if (!mountMainContent) {
+            withFrameNanos { }
+            mountMainContent = true
+        }
+    }
+
+    val strings = remember(language) { language.strings() }
+
+    CompositionLocalProvider(
+        LocalAppLanguage provides language,
+        LocalAppStrings provides strings
+    ) {
+    MyApplicationTheme(
+        themeMode = themeMode,
+        accentColor = accentColor,
+        forceLightSystemBars = showSplash
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (mountMainContent) {
+                MainAppContent(
+                    prefs = prefs,
+                    strings = strings,
+                    themeMode = themeMode,
+                    accentColor = accentColor,
+                    language = language,
+                    onThemeModeChange = { mode ->
+                        themeMode = mode
+                        prefs.saveThemeMode(mode)
+                    },
+                    onAccentColorChange = { color ->
+                        accentColor = color
+                        prefs.saveAccentColor(color)
+                    },
+                    onLanguageChange = { newLang ->
+                        language = newLang
+                        prefs.saveLanguage(newLang)
+                    }
+                )
+            }
+
+            AnimatedVisibility(
+                visible = showSplash,
+                enter = EnterTransition.None,
+                exit = fadeOut(animationSpec = tween(300))
+            ) {
+                SplashScreen(onFinished = { showSplash = false })
+            }
+        }
+    }
+    }
+}
+
+@Composable
+private fun MainAppContent(
+    prefs: AppPreferences,
+    strings: AppStrings,
+    themeMode: ThemeMode,
+    accentColor: AppAccentColor,
+    language: AppLanguage,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    onAccentColorChange: (AppAccentColor) -> Unit,
+    onLanguageChange: (AppLanguage) -> Unit
+) {
+    val context = LocalContext.current
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showAiAssistant by rememberSaveable { mutableStateOf(false) }
     var showCloudSync by rememberSaveable { mutableStateOf(false) }
     var aiAttachResultContext by rememberSaveable { mutableStateOf(false) }
-    var showSplash by rememberSaveable { mutableStateOf(true) }
     var selectedPdfUri by remember { mutableStateOf<Uri?>(null) }
     var scannerDraftPages by remember { mutableStateOf<List<ScanPageItem>>(emptyList()) }
     var scannerDraftTitle by remember { mutableStateOf("") }
@@ -178,17 +250,6 @@ private fun SimulasiKreditApp() {
 
     val showResultFullScreen = currentTab == AppTab.KREDIT && isCreditResultScreen
 
-    val strings = remember(language) { language.strings() }
-
-    CompositionLocalProvider(
-        LocalAppLanguage provides language,
-        LocalAppStrings provides strings
-    ) {
-    MyApplicationTheme(
-        themeMode = themeMode,
-        accentColor = accentColor,
-        forceLightSystemBars = showSplash
-    ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val useRail = maxWidth >= 720.dp
 
@@ -356,18 +417,9 @@ private fun SimulasiKreditApp() {
                 themeMode = themeMode,
                 accentColor = accentColor,
                 language = language,
-                onThemeModeChange = { mode ->
-                    themeMode = mode
-                    prefs.saveThemeMode(mode)
-                },
-                onAccentColorChange = { color ->
-                    accentColor = color
-                    prefs.saveAccentColor(color)
-                },
-                onLanguageChange = { newLang ->
-                    language = newLang
-                    prefs.saveLanguage(newLang)
-                },
+                onThemeModeChange = onThemeModeChange,
+                onAccentColorChange = onAccentColorChange,
+                onLanguageChange = onLanguageChange,
                 currentUser = currentUser,
                 onOpenCloudSync = { showCloudSync = true },
                 onDismiss = { showSettings = false }
@@ -435,16 +487,6 @@ private fun SimulasiKreditApp() {
                 onDismiss = { showAiAssistant = false }
             )
         }
-
-        AnimatedVisibility(
-            visible = showSplash,
-            enter = fadeIn(animationSpec = tween(120)),
-            exit = fadeOut(animationSpec = tween(260))
-        ) {
-            SplashScreen(onFinished = { showSplash = false })
-        }
-    }
-    }
 }
 
 @Composable

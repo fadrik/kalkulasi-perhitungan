@@ -1,5 +1,7 @@
 package com.example.model
 
+import androidx.compose.runtime.Immutable
+
 enum class PaketKredit(val label: String) {
     PAKET_A("Paket A"),
     PAKET_B("Paket B"),
@@ -133,6 +135,7 @@ enum class InsuranceRider(
 
 const val MAX_CREDIT_TENOR_YEARS = 7
 
+@Immutable
 data class CreditSimulationInput(
     val paket: PaketKredit = PaketKredit.PAKET_A,
     val wilayah: Wilayah = Wilayah.WILAYAH_3,
@@ -181,6 +184,7 @@ data class CreditSimulationInput(
     }
 }
 
+@Immutable
 data class YearlyInsuranceDetail(
     val tahunKe: Int,
     val tipe: JenisAsuransi,
@@ -200,6 +204,7 @@ data class YearlyInsuranceDetail(
         }
 }
 
+@Immutable
 data class CalculationDetails(
     val dpMurni: Double,
     val pokokAwal: Double,
@@ -215,6 +220,7 @@ data class CalculationDetails(
     val premiTahunPertama: Double
 )
 
+@Immutable
 data class CreditSimulationResult(
     val input: CreditSimulationInput,
     val otr: Double,

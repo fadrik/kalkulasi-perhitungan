@@ -1,6 +1,7 @@
 package com.example.ui.i18n
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.example.domain.ConversionMode
@@ -45,6 +46,7 @@ fun appLanguage(): AppLanguage = LocalAppLanguage.current
  * Interface-backed string table to avoid ART/DEX VerifyError caused by
  * data-class constructors exceeding the 255 parameter-register limit.
  */
+@Immutable
 interface AppStrings {
     val code: String
 
