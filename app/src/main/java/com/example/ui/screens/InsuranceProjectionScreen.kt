@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -24,10 +25,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Calculate
@@ -49,6 +49,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -203,22 +204,21 @@ fun InsuranceProjectionScreen(
                 .imePadding(),
             contentAlignment = Alignment.TopCenter
         ) {
-            val listState = rememberLazyListState()
+            val scrollState = rememberScrollState()
             val kategoriLabel = remember(s) { { value: KategoriKendaraan -> s.kategoriLabel(value) } }
             val wilayahLabel = remember(s) { { value: Wilayah -> s.wilayahLabel(value) } }
             val tjhLabel = remember(s) { { value: TjhOption -> s.tjhLabel(value) } }
             val tenorLabel = remember(s) { { value: Int -> "$value ${s.yearsLabel}" } }
 
-            LazyColumn(
-                state = listState,
+            Column(
                 modifier = Modifier
                     .fillMaxHeight()
                     .fillMaxWidth()
-                    .widthIn(max = 680.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    .widthIn(max = 680.dp)
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                item(key = "ins_form") {
                 SectionCard(
                     title = s.insuranceCardTitle,
                     subtitle = s.insuranceCardSubtitle,
@@ -320,35 +320,29 @@ fun InsuranceProjectionScreen(
                         )
                     }
                 }
-                }
 
                 if (result != null) {
-                    item(key = "ins_summary") {
-                        AnimatedVisibility(
-                            visible = true,
-                            enter = fadeIn(ExpressiveMotion.effectsDefault) +
-                                slideInVertically(ExpressiveMotion.spatialSlide) { it / 6 }
-                        ) {
-                            InsuranceSummaryGradientCard(
-                                title = s.insuranceSummaryTitle(result.tenorTahun),
-                                regionLabel = result.input.wilayah.shortLabel,
-                                totalAllRiskLabel = s.insuranceTotalAllRisk(result.tenorTahun),
-                                totalAllRiskValue = CreditCalculator.formatRupiah(result.totalAllRisk),
-                                totalTloLabel = s.insuranceTotalTlo(result.tenorTahun),
-                                totalTloValue = CreditCalculator.formatRupiah(result.totalTlo),
-                                totalDiffLabel = s.insuranceTotalDiffLabel,
-                                totalDiffValue = CreditCalculator.formatRupiah(
-                                    (result.totalAllRisk - result.totalTlo).coerceAtLeast(0.0)
-                                )
+                    AnimatedVisibility(
+                        visible = true,
+                        enter = fadeIn(ExpressiveMotion.effectsDefault) +
+                            slideInVertically(ExpressiveMotion.spatialSlide) { it / 6 }
+                    ) {
+                        InsuranceSummaryGradientCard(
+                            title = s.insuranceSummaryTitle(result.tenorTahun),
+                            regionLabel = result.input.wilayah.shortLabel,
+                            totalAllRiskLabel = s.insuranceTotalAllRisk(result.tenorTahun),
+                            totalAllRiskValue = CreditCalculator.formatRupiah(result.totalAllRisk),
+                            totalTloLabel = s.insuranceTotalTlo(result.tenorTahun),
+                            totalTloValue = CreditCalculator.formatRupiah(result.totalTlo),
+                            totalDiffLabel = s.insuranceTotalDiffLabel,
+                            totalDiffValue = CreditCalculator.formatRupiah(
+                                (result.totalAllRisk - result.totalTlo).coerceAtLeast(0.0)
                             )
-                        }
+                        )
                     }
 
-                    items(
-                        items = result.years,
-                        key = { "year_${it.tahunKe}" }
-                    ) { yearItem ->
-                        Box(modifier = Modifier.animateItem()) {
+                    for (yearItem in result.years) {
+                        key(yearItem.tahunKe) {
                             YearProjectionCard(
                                 item = yearItem,
                                 hasTjh = result.tjhNominal > 0.0,
@@ -359,9 +353,7 @@ fun InsuranceProjectionScreen(
                     }
                 }
 
-                item(key = "bottom_spacer") {
-                    Spacer(Modifier.height(16.dp))
-                }
+                Spacer(Modifier.height(16.dp))
             }
         }
     }
@@ -518,7 +510,7 @@ private fun YearProjectionCard(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp,
-        shadowElevation = 1.dp
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
     ) {
         Column(
             modifier = Modifier

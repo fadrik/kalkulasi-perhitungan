@@ -28,9 +28,9 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Calculate
@@ -208,255 +208,168 @@ fun InputScreen(
         ) {
             val isWide = maxWidth >= 720.dp
             val maxContentWidth = if (isWide) 960.dp else 640.dp
-            val listState = rememberLazyListState()
+            val scrollState = rememberScrollState()
             val otrErrorText = uiState.otrError?.let(s::translateValidationError)
             val targetErrorText = uiState.targetError?.let(s::translateValidationError)
-            val phSummary = remember(
-                input.isFullAsuPH,
-                input.adminMasukPH,
-                input.isAdminPhEnabled,
-                input.provisiMasukPH,
-                input.asuransiMasukPH,
-                input.pakaiADDB,
-                input.isAddbEnabled,
-                s
-            ) {
-                buildList {
-                    if (input.isFullAsuPH) {
-                        add(s.creditPhPackageCSummary)
-                    } else {
-                        if (input.adminMasukPH && input.isAdminPhEnabled) add(s.resultTableAdmin)
-                        if (input.provisiMasukPH) add(s.resultTableProvision)
-                        if (input.asuransiMasukPH) add(s.navAsuransi)
-                    }
-                    if (input.pakaiADDB && input.isAddbEnabled) add("ADDB")
-                }.let { parts ->
-                    if (parts.isEmpty()) s.creditPhDefaultSummary else parts.joinToString(" • ")
-                }
-            }
 
-            LazyColumn(
-                state = listState,
+            Column(
                 modifier = Modifier
                     .fillMaxHeight()
                     .fillMaxWidth()
-                    .widthIn(max = maxContentWidth),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    .widthIn(max = maxContentWidth)
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 if (isWide) {
-                    item(key = "wide_sections") {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            verticalAlignment = Alignment.Top
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                VehicleAndPackageSection(
-                                    paket = input.paket,
-                                    wilayah = input.wilayah,
-                                    kategori = input.kategori,
-                                    namaUnit = input.namaUnit,
-                                    otrText = input.otrText,
-                                    tenorBulan = input.tenorBulan,
-                                    effectiveJenisAsuransi = input.effectiveJenisAsuransi,
-                                    isSmartcash = input.isSmartcash,
-                                    otrError = otrErrorText,
-                                    onPaketChange = onPaketChange,
-                                    onWilayahChange = onWilayahChange,
-                                    onKategoriChange = onKategoriChange,
-                                    onNamaUnitChange = onNamaUnitChange,
-                                    onOtrChange = onOtrChange,
-                                    onTenorChange = onTenorChange,
-                                    onJenisAsuransiChange = onJenisAsuransiChange
-                                )
-                            }
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                FinancingTermsSection(
-                                    input = input,
-                                    targetError = targetErrorText,
-                                    onBungaForYearChange = onBungaForYearChange,
-                                    onProvisiForYearChange = onProvisiForYearChange,
-                                    onAdminChange = onAdminChange,
-                                    onTjhChange = onTjhChange,
-                                    onToggleRider = onToggleRider,
-                                    onClearRiders = onClearRiders,
-                                    onAsuransiLainChange = onAsuransiLainChange,
-                                    onMetodeChange = onMetodeChange,
-                                    onDpPersenChange = onDpPersenChange,
-                                    onTdpTargetChange = onTdpTargetChange,
-                                    onAngsuranTargetChange = onAngsuranTargetChange
-                                )
-                            }
+                            VehicleAndPackageSection(
+                                paket = input.paket,
+                                wilayah = input.wilayah,
+                                kategori = input.kategori,
+                                namaUnit = input.namaUnit,
+                                otrText = input.otrText,
+                                tenorBulan = input.tenorBulan,
+                                effectiveJenisAsuransi = input.effectiveJenisAsuransi,
+                                isSmartcash = input.isSmartcash,
+                                otrError = otrErrorText,
+                                onPaketChange = onPaketChange,
+                                onWilayahChange = onWilayahChange,
+                                onKategoriChange = onKategoriChange,
+                                onNamaUnitChange = onNamaUnitChange,
+                                onOtrChange = onOtrChange,
+                                onTenorChange = onTenorChange,
+                                onJenisAsuransiChange = onJenisAsuransiChange
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            FinancingTermsSection(
+                                input = input,
+                                targetError = targetErrorText,
+                                onBungaForYearChange = onBungaForYearChange,
+                                onProvisiForYearChange = onProvisiForYearChange,
+                                onAdminChange = onAdminChange,
+                                onTjhChange = onTjhChange,
+                                onToggleRider = onToggleRider,
+                                onClearRiders = onClearRiders,
+                                onAsuransiLainChange = onAsuransiLainChange,
+                                onMetodeChange = onMetodeChange,
+                                onDpPersenChange = onDpPersenChange,
+                                onTdpTargetChange = onTdpTargetChange,
+                                onAngsuranTargetChange = onAngsuranTargetChange
+                            )
                         }
                     }
                 } else {
-                    item(key = "vehicle_section") {
-                        VehicleAndPackageSection(
-                            paket = input.paket,
-                            wilayah = input.wilayah,
-                            kategori = input.kategori,
-                            namaUnit = input.namaUnit,
-                            otrText = input.otrText,
-                            tenorBulan = input.tenorBulan,
-                            effectiveJenisAsuransi = input.effectiveJenisAsuransi,
-                            isSmartcash = input.isSmartcash,
-                            otrError = otrErrorText,
-                            onPaketChange = onPaketChange,
-                            onWilayahChange = onWilayahChange,
-                            onKategoriChange = onKategoriChange,
-                            onNamaUnitChange = onNamaUnitChange,
-                            onOtrChange = onOtrChange,
-                            onTenorChange = onTenorChange,
-                            onJenisAsuransiChange = onJenisAsuransiChange
-                        )
-                    }
+                    VehicleAndPackageSection(
+                        paket = input.paket,
+                        wilayah = input.wilayah,
+                        kategori = input.kategori,
+                        namaUnit = input.namaUnit,
+                        otrText = input.otrText,
+                        tenorBulan = input.tenorBulan,
+                        effectiveJenisAsuransi = input.effectiveJenisAsuransi,
+                        isSmartcash = input.isSmartcash,
+                        otrError = otrErrorText,
+                        onPaketChange = onPaketChange,
+                        onWilayahChange = onWilayahChange,
+                        onKategoriChange = onKategoriChange,
+                        onNamaUnitChange = onNamaUnitChange,
+                        onOtrChange = onOtrChange,
+                        onTenorChange = onTenorChange,
+                        onJenisAsuransiChange = onJenisAsuransiChange
+                    )
 
-                    item(key = "financing_section") {
-                        FinancingTermsSection(
-                            input = input,
-                            targetError = targetErrorText,
-                            onBungaForYearChange = onBungaForYearChange,
-                            onProvisiForYearChange = onProvisiForYearChange,
-                            onAdminChange = onAdminChange,
-                            onTjhChange = onTjhChange,
-                            onToggleRider = onToggleRider,
-                            onClearRiders = onClearRiders,
-                            onAsuransiLainChange = onAsuransiLainChange,
-                            onMetodeChange = onMetodeChange,
-                            onDpPersenChange = onDpPersenChange,
-                            onTdpTargetChange = onTdpTargetChange,
-                            onAngsuranTargetChange = onAngsuranTargetChange
-                        )
-                    }
-                }
-
-                // Pengaturan Biaya Masuk PH (Collapsible)
-                item(key = "ph_section") {
-                    SectionCard(
-                        title = s.phSectionTitle,
-                        subtitle = s.phSectionSubtitle,
-                        icon = Icons.Rounded.Tune,
-                        collapsible = true,
-                        expanded = phSectionExpanded,
-                        onToggleExpand = { phSectionExpanded = !phSectionExpanded },
-                        collapsedSummary = phSummary
-                    ) {
-                        if (input.isFullAsuPH) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(MaterialTheme.shapes.small)
-                                    .background(MaterialTheme.colorScheme.secondaryContainer)
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Info,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text(
-                                    text = s.packageCNotice,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                            }
-                        }
-
-                        OptionCheckboxRow(
-                            label = s.adminPhLabel,
-                            checked = input.adminMasukPH,
-                            enabled = input.isAdminPhEnabled,
-                            helperText = if (input.isAdminPhEnabled) s.adminPhEnabledHelper else s.adminPhDisabledHelper,
-                            onCheckedChange = onAdminMasukPhChange,
-                            testTag = "checkbox_admin_ph"
-                        )
-                        OptionCheckboxRow(
-                            label = s.provisiPhLabel,
-                            checked = input.provisiMasukPH,
-                            onCheckedChange = onProvisiMasukPhChange,
-                            testTag = "checkbox_provisi_ph"
-                        )
-                        OptionCheckboxRow(
-                            label = s.asuransiPhLabel,
-                            checked = if (input.isSmartcash) false else input.asuransiMasukPH,
-                            enabled = input.isAsuPhEnabled,
-                            helperText = when {
-                                input.isSmartcash -> s.asuransiPhFreeHelper
-                                input.isFullAsuPH -> s.asuransiPhFullHelper
-                                else -> s.asuransiPhPartialHelper
-                            },
-                            onCheckedChange = onAsuransiMasukPhChange,
-                            testTag = "checkbox_asuransi_ph"
-                        )
-                        OptionCheckboxRow(
-                            label = s.addbLabel,
-                            checked = input.pakaiADDB,
-                            enabled = input.isAddbEnabled,
-                            helperText = if (input.isAddbEnabled) s.addbEnabledHelper else s.addbDisabledHelper,
-                            onCheckedChange = onPakaiAddbChange,
-                            testTag = "checkbox_addb"
-                        )
-                    }
-                }
-
-                item(key = "calculate_button") {
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        val (calcBtnShape, calcBtnInteraction) = rememberExpressiveButtonShape(
-                            restRadius = 24.dp,
-                            pressedRadius = 12.dp
-                        )
-                        Button(
-                            onClick = onCalculate,
-                            shape = calcBtnShape,
-                            interactionSource = calcBtnInteraction,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
-                            ),
-                            contentPadding = PaddingValues(vertical = 14.dp, horizontal = 24.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .widthIn(max = 600.dp)
-                                .testTag("calculate_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Calculate,
-                                contentDescription = null,
-                                modifier = Modifier.size(19.dp)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = s.calculateSimulationBtn,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-
-                item(key = "bottom_spacer") {
-                    Spacer(
-                        Modifier
-                            .then(if (applyBottomBarNavPadding) Modifier.navigationBarsPadding() else Modifier)
-                            .height(16.dp)
+                    FinancingTermsSection(
+                        input = input,
+                        targetError = targetErrorText,
+                        onBungaForYearChange = onBungaForYearChange,
+                        onProvisiForYearChange = onProvisiForYearChange,
+                        onAdminChange = onAdminChange,
+                        onTjhChange = onTjhChange,
+                        onToggleRider = onToggleRider,
+                        onClearRiders = onClearRiders,
+                        onAsuransiLainChange = onAsuransiLainChange,
+                        onMetodeChange = onMetodeChange,
+                        onDpPersenChange = onDpPersenChange,
+                        onTdpTargetChange = onTdpTargetChange,
+                        onAngsuranTargetChange = onAngsuranTargetChange
                     )
                 }
+
+                PhSettingsSection(
+                    expanded = phSectionExpanded,
+                    onToggleExpand = { phSectionExpanded = !phSectionExpanded },
+                    isFullAsuPH = input.isFullAsuPH,
+                    adminMasukPH = input.adminMasukPH,
+                    isAdminPhEnabled = input.isAdminPhEnabled,
+                    provisiMasukPH = input.provisiMasukPH,
+                    asuransiMasukPH = input.asuransiMasukPH,
+                    isAsuPhEnabled = input.isAsuPhEnabled,
+                    pakaiADDB = input.pakaiADDB,
+                    isAddbEnabled = input.isAddbEnabled,
+                    isSmartcash = input.isSmartcash,
+                    onAdminMasukPhChange = onAdminMasukPhChange,
+                    onProvisiMasukPhChange = onProvisiMasukPhChange,
+                    onAsuransiMasukPhChange = onAsuransiMasukPhChange,
+                    onPakaiAddbChange = onPakaiAddbChange
+                )
+
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val (calcBtnShape, calcBtnInteraction) = rememberExpressiveButtonShape(
+                        restRadius = 24.dp,
+                        pressedRadius = 12.dp
+                    )
+                    Button(
+                        onClick = onCalculate,
+                        shape = calcBtnShape,
+                        interactionSource = calcBtnInteraction,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
+                        contentPadding = PaddingValues(vertical = 14.dp, horizontal = 24.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 600.dp)
+                            .testTag("calculate_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Calculate,
+                            contentDescription = null,
+                            modifier = Modifier.size(19.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = s.calculateSimulationBtn,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Spacer(
+                    Modifier
+                        .then(if (applyBottomBarNavPadding) Modifier.navigationBarsPadding() else Modifier)
+                        .height(16.dp)
+                )
             }
         }
     }
@@ -946,6 +859,119 @@ private fun TenorRateRow(
             placeholder = "1.5",
             modifier = Modifier.weight(1f),
             testTag = "input_provisi_y$year"
+        )
+    }
+}
+
+@Composable
+private fun PhSettingsSection(
+    expanded: Boolean,
+    onToggleExpand: () -> Unit,
+    isFullAsuPH: Boolean,
+    adminMasukPH: Boolean,
+    isAdminPhEnabled: Boolean,
+    provisiMasukPH: Boolean,
+    asuransiMasukPH: Boolean,
+    isAsuPhEnabled: Boolean,
+    pakaiADDB: Boolean,
+    isAddbEnabled: Boolean,
+    isSmartcash: Boolean,
+    onAdminMasukPhChange: (Boolean) -> Unit,
+    onProvisiMasukPhChange: (Boolean) -> Unit,
+    onAsuransiMasukPhChange: (Boolean) -> Unit,
+    onPakaiAddbChange: (Boolean) -> Unit
+) {
+    val s = appStrings()
+    val phSummary = remember(
+        isFullAsuPH,
+        adminMasukPH,
+        isAdminPhEnabled,
+        provisiMasukPH,
+        asuransiMasukPH,
+        pakaiADDB,
+        isAddbEnabled,
+        s
+    ) {
+        buildList {
+            if (isFullAsuPH) {
+                add(s.creditPhPackageCSummary)
+            } else {
+                if (adminMasukPH && isAdminPhEnabled) add(s.resultTableAdmin)
+                if (provisiMasukPH) add(s.resultTableProvision)
+                if (asuransiMasukPH) add(s.navAsuransi)
+            }
+            if (pakaiADDB && isAddbEnabled) add("ADDB")
+        }.let { parts ->
+            if (parts.isEmpty()) s.creditPhDefaultSummary else parts.joinToString(" • ")
+        }
+    }
+
+    SectionCard(
+        title = s.phSectionTitle,
+        subtitle = s.phSectionSubtitle,
+        icon = Icons.Rounded.Tune,
+        collapsible = true,
+        expanded = expanded,
+        onToggleExpand = onToggleExpand,
+        collapsedSummary = phSummary
+    ) {
+        if (isFullAsuPH) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.secondaryContainer)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = s.packageCNotice,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+            }
+        }
+
+        OptionCheckboxRow(
+            label = s.adminPhLabel,
+            checked = adminMasukPH,
+            enabled = isAdminPhEnabled,
+            helperText = if (isAdminPhEnabled) s.adminPhEnabledHelper else s.adminPhDisabledHelper,
+            onCheckedChange = onAdminMasukPhChange,
+            testTag = "checkbox_admin_ph"
+        )
+        OptionCheckboxRow(
+            label = s.provisiPhLabel,
+            checked = provisiMasukPH,
+            onCheckedChange = onProvisiMasukPhChange,
+            testTag = "checkbox_provisi_ph"
+        )
+        OptionCheckboxRow(
+            label = s.asuransiPhLabel,
+            checked = if (isSmartcash) false else asuransiMasukPH,
+            enabled = isAsuPhEnabled,
+            helperText = when {
+                isSmartcash -> s.asuransiPhFreeHelper
+                isFullAsuPH -> s.asuransiPhFullHelper
+                else -> s.asuransiPhPartialHelper
+            },
+            onCheckedChange = onAsuransiMasukPhChange,
+            testTag = "checkbox_asuransi_ph"
+        )
+        OptionCheckboxRow(
+            label = s.addbLabel,
+            checked = pakaiADDB,
+            enabled = isAddbEnabled,
+            helperText = if (isAddbEnabled) s.addbEnabledHelper else s.addbDisabledHelper,
+            onCheckedChange = onPakaiAddbChange,
+            testTag = "checkbox_addb"
         )
     }
 }

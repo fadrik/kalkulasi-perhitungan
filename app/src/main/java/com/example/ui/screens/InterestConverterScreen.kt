@@ -26,10 +26,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Calculate
@@ -189,17 +188,16 @@ fun InterestConverterScreen(
                 .imePadding(),
             contentAlignment = Alignment.TopCenter
         ) {
-            val listState = rememberLazyListState()
-            LazyColumn(
-                state = listState,
+            val scrollState = rememberScrollState()
+            Column(
                 modifier = Modifier
                     .fillMaxHeight()
                     .fillMaxWidth()
-                    .widthIn(max = 640.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    .widthIn(max = 640.dp)
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                item(key = "converter_form") {
                 SectionCard(
                     title = s.interestCardTitle,
                     subtitle = s.interestCardSubtitle,
@@ -366,9 +364,7 @@ fun InterestConverterScreen(
                         )
                     }
                 }
-                }
 
-                item(key = "converter_result") {
                 AnimatedVisibility(
                     visible = result != null,
                     enter = fadeIn(ExpressiveMotion.effectsDefault) +
@@ -527,11 +523,8 @@ fun InterestConverterScreen(
                         }
                     }
                 }
-                }
 
-                item(key = "bottom_spacer") {
-                    Spacer(Modifier.height(16.dp))
-                }
+                Spacer(Modifier.height(16.dp))
             }
         }
     }

@@ -30,8 +30,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -220,29 +218,26 @@ fun ResultScreen(
                 .padding(innerPadding),
             contentAlignment = Alignment.TopCenter
         ) {
-            val listState = rememberLazyListState()
-            LazyColumn(
-                state = listState,
+            val scrollState = rememberScrollState()
+            Column(
                 modifier = Modifier
                     .fillMaxHeight()
                     .fillMaxWidth()
-                    .widthIn(max = 680.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    .widthIn(max = 680.dp)
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 // Single seamless gradient Summary Table Card
-                item(key = "summary_card") {
-                    SummaryTableCard(
-                        result = result,
-                        availableTenorYears = availableTenorYears,
-                        selectedTenorYear = selectedTenorYear,
-                        onSelectTenorYear = onSelectTenorYear
-                    )
-                }
+                SummaryTableCard(
+                    result = result,
+                    availableTenorYears = availableTenorYears,
+                    selectedTenorYear = selectedTenorYear,
+                    onSelectTenorYear = onSelectTenorYear
+                )
 
                 // 4 Breakdown Accordion Cards
-                item(key = "breakdown_ph") {
-                    ExpandableBreakdownCard(
+                ExpandableBreakdownCard(
                         title = s.resultBreakdownPhTitle,
                         icon = Icons.Rounded.AccountBalanceWallet,
                         expanded = expandPh,
@@ -303,9 +298,7 @@ fun ResultScreen(
                         text = s.resultTotalPhFormula(CreditCalculator.formatRupiah(result.details.pokokHutang))
                     )
                 }
-                }
 
-                item(key = "breakdown_bunga") {
                 ExpandableBreakdownCard(
                     title = s.resultBreakdownInterestTitle,
                     icon = Icons.Rounded.Percent,
@@ -338,9 +331,7 @@ fun ResultScreen(
                         )
                     )
                 }
-                }
 
-                item(key = "breakdown_asuransi") {
                 ExpandableBreakdownCard(
                     title = s.resultBreakdownInsuranceTitle,
                     icon = Icons.Rounded.Shield,
@@ -530,9 +521,7 @@ fun ResultScreen(
                         }
                     )
                 }
-                }
 
-                item(key = "breakdown_tdp") {
                 ExpandableBreakdownCard(
                     title = s.resultBreakdownTdpTitle,
                     icon = Icons.AutoMirrored.Rounded.ReceiptLong,
@@ -573,10 +562,8 @@ fun ResultScreen(
                         text = s.resultTdpBeforeRoundFormula(CreditCalculator.formatRupiah(result.details.tdpMurni))
                     )
                 }
-                }
 
                 // Action Buttons
-                item(key = "action_buttons") {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -689,11 +676,8 @@ fun ResultScreen(
                         )
                     }
                 }
-                }
 
-                item(key = "bottom_spacer") {
-                    Spacer(Modifier.height(16.dp))
-                }
+                Spacer(Modifier.height(16.dp))
             }
         }
     }
