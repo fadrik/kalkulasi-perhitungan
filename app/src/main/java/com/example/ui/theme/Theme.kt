@@ -25,6 +25,12 @@ enum class ThemeMode(val label: String) {
     DARK("Gelap")
 }
 
+enum class AppDesignModel {
+    MATERIAL_3,
+    MINIMAL_CLEAN,
+    BENTO_TEGAS
+}
+
 enum class AppAccentColor(
     val label: String,
     val primaryLight: Color,
@@ -123,13 +129,31 @@ val AppShapes = Shapes(
     extraLarge = RoundedCornerShape(24.dp)
 )
 
+val MinimalCleanShapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(10.dp),
+    large = RoundedCornerShape(12.dp),
+    extraLarge = RoundedCornerShape(16.dp)
+)
+
+val BentoTegasShapes = Shapes(
+    extraSmall = RoundedCornerShape(2.dp),
+    small = RoundedCornerShape(4.dp),
+    medium = RoundedCornerShape(6.dp),
+    large = RoundedCornerShape(8.dp),
+    extraLarge = RoundedCornerShape(10.dp)
+)
+
 val LocalAccentColor = staticCompositionLocalOf { AppAccentColor.INDIGO }
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
+val LocalDesignModel = staticCompositionLocalOf { AppDesignModel.MATERIAL_3 }
 
 @Composable
 fun MyApplicationTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     accentColor: AppAccentColor = AppAccentColor.INDIGO,
+    designModel: AppDesignModel = AppDesignModel.MATERIAL_3,
     forceLightSystemBars: Boolean = false,
     content: @Composable () -> Unit
 ) {
@@ -224,14 +248,21 @@ fun MyApplicationTheme(
         }
     }
 
+    val activeShapes = when (designModel) {
+        AppDesignModel.MATERIAL_3 -> AppShapes
+        AppDesignModel.MINIMAL_CLEAN -> MinimalCleanShapes
+        AppDesignModel.BENTO_TEGAS -> BentoTegasShapes
+    }
+
     CompositionLocalProvider(
         LocalAccentColor provides accentColor,
-        LocalIsDarkTheme provides isDark
+        LocalIsDarkTheme provides isDark,
+        LocalDesignModel provides designModel
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,
-            shapes = AppShapes,
+            shapes = activeShapes,
             content = content
         )
     }

@@ -6,7 +6,9 @@ import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,8 +48,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -82,12 +82,18 @@ import com.example.domain.ConversionMode
 import com.example.domain.InstallmentTiming
 import com.example.domain.InterestConverter
 import com.example.ui.InterestConverterUiState
+import com.example.ui.components.CompactOutlinedTextField
 import com.example.ui.components.DecimalTextField
 import com.example.ui.components.ResetConfirmationDialog
 import com.example.ui.components.SectionCard
+import com.example.ui.components.appCardBorder
 import com.example.ui.i18n.appStrings
+import com.example.ui.theme.AppAccentColor
+import com.example.ui.theme.AppDesignModel
 import com.example.ui.theme.ExpressiveMotion
 import com.example.ui.theme.JetBrainsMonoFamily
+import com.example.ui.theme.LocalAccentColor
+import com.example.ui.theme.LocalDesignModel
 import com.example.ui.theme.rememberExpressiveButtonShape
 import kotlinx.coroutines.launch
 
@@ -195,8 +201,8 @@ fun InterestConverterScreen(
                     .fillMaxWidth()
                     .widthIn(max = 640.dp)
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 SectionCard(
                     title = s.interestCardTitle,
@@ -265,7 +271,7 @@ fun InterestConverterScreen(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         DecimalTextField(
                             label = s.interestRateLabel,
@@ -275,25 +281,25 @@ fun InterestConverterScreen(
                             modifier = Modifier.weight(1f),
                             testTag = "interest_input_rate"
                         )
-                        OutlinedTextField(
+                        CompactOutlinedTextField(
                             value = input.tenorBulanText,
                             onValueChange = onTenorChange,
                             label = {
                                 Text(
                                     text = s.interestTenorLabel,
+                                    style = MaterialTheme.typography.bodySmall,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             },
-                            placeholder = { Text("12") },
+                            placeholder = {
+                                Text(
+                                    text = "12",
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            shape = MaterialTheme.shapes.medium,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                                focusedLabelColor = MaterialTheme.colorScheme.primary
-                            ),
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("interest_input_tenor")
@@ -371,18 +377,52 @@ fun InterestConverterScreen(
                         slideInVertically(ExpressiveMotion.spatialSlide) { it / 6 }
                 ) {
                     if (result != null) {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            val accent = com.example.ui.theme.LocalAccentColor.current
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(MaterialTheme.shapes.extraLarge)
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            val accent = LocalAccentColor.current
+                            val designModel = LocalDesignModel.current
+                            val isMinimal = designModel == AppDesignModel.MINIMAL_CLEAN
+                            val labelColor = if (isMinimal) MaterialTheme.colorScheme.onSurfaceVariant else Color.White.copy(alpha = 0.80f)
+                            val primaryValueColor = if (isMinimal) MaterialTheme.colorScheme.primary else Color.White
+                            val valueColor = if (isMinimal) MaterialTheme.colorScheme.onSurface else Color.White
+                            val dividerColor = if (isMinimal) MaterialTheme.colorScheme.outlineVariant else Color.White.copy(alpha = 0.22f)
+                            val cardShape = MaterialTheme.shapes.extraLarge
+                            val heroModifier = when (designModel) {
+                                AppDesignModel.MATERIAL_3 -> Modifier
+                                    .clip(cardShape)
                                     .background(
                                         Brush.linearGradient(
                                             colors = listOf(accent.primaryLight, accent.primaryLightEnd)
                                         )
                                     )
-                                    .padding(20.dp)
+                                    .then(
+                                        if (accent == AppAccentColor.BLACK) {
+                                            Modifier.border(1.dp, Color.White.copy(alpha = 0.14f), cardShape)
+                                        } else {
+                                            Modifier
+                                        }
+                                    )
+                                AppDesignModel.MINIMAL_CLEAN -> Modifier
+                                    .clip(cardShape)
+                                    .background(MaterialTheme.colorScheme.surface)
+                                    .border(appCardBorder(), cardShape)
+                                AppDesignModel.BENTO_TEGAS -> Modifier
+                                    .clip(cardShape)
+                                    .background(accent.primaryLight)
+                                    .border(
+                                        width = 1.5.dp,
+                                        color = if (accent == AppAccentColor.BLACK) {
+                                            Color.White.copy(alpha = 0.28f)
+                                        } else {
+                                            MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)
+                                        },
+                                        shape = cardShape
+                                    )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .then(heroModifier)
+                                    .padding(16.dp)
                             ) {
                                 Column(
                                     modifier = Modifier.fillMaxWidth(),
@@ -393,7 +433,7 @@ fun InterestConverterScreen(
                                     Text(
                                         text = outLabel.uppercase(),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = Color.White.copy(alpha = 0.82f),
+                                        color = if (isMinimal) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.82f),
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -403,11 +443,11 @@ fun InterestConverterScreen(
                                         style = MaterialTheme.typography.displaySmall.copy(
                                             fontFamily = JetBrainsMonoFamily
                                         ),
-                                        color = Color.White,
+                                        color = primaryValueColor,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
-                                    HorizontalDivider(color = Color.White.copy(alpha = 0.22f))
+                                    HorizontalDivider(color = dividerColor)
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween
@@ -416,14 +456,14 @@ fun InterestConverterScreen(
                                             Text(
                                                 text = inLabel,
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = Color.White.copy(alpha = 0.78f),
+                                                color = labelColor,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
                                                 text = InterestConverter.formatRate4(result.inputRateAnnual),
                                                 style = MaterialTheme.typography.titleSmall,
-                                                color = Color.White,
+                                                color = valueColor,
                                                 fontWeight = FontWeight.Bold,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -436,14 +476,14 @@ fun InterestConverterScreen(
                                             Text(
                                                 text = s.interestSchemeTenorLabel,
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = Color.White.copy(alpha = 0.78f),
+                                                color = labelColor,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
                                                 text = "${result.timing.shortLabel}  •  ${result.tenorBulan} ${s.monthsLabel}",
                                                 style = MaterialTheme.typography.titleSmall,
-                                                color = Color.White,
+                                                color = valueColor,
                                                 fontWeight = FontWeight.Bold,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis

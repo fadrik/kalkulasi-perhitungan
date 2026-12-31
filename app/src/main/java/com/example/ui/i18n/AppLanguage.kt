@@ -15,6 +15,7 @@ import com.example.model.PaketKredit
 import com.example.model.TjhOption
 import com.example.model.Wilayah
 import com.example.ui.theme.AppAccentColor
+import com.example.ui.theme.AppDesignModel
 import com.example.ui.theme.ThemeMode
 import java.util.Locale
 
@@ -87,6 +88,8 @@ interface AppStrings {
     // Settings Sheet
     val settingsTitle: String
     val themeSectionTitle: String
+    val designModelSectionTitle: String
+    val designModelHint: String
     val accentColorLabel: String
     val languageSectionTitle: String
     val colorSelectedDesc: (String) -> String
@@ -467,6 +470,30 @@ interface AppStrings {
         AppAccentColor.AMBER -> "Amber"
         AppAccentColor.CRIMSON -> if (code == "en") "Crimson" else "Marun"
         AppAccentColor.BLACK -> if (code == "en") "Black" else "Hitam"
+    }
+
+    fun designModelLabel(model: AppDesignModel): String = when (model) {
+        AppDesignModel.MATERIAL_3 -> "Material 3"
+        AppDesignModel.MINIMAL_CLEAN -> if (code == "en") "Minimalist" else "Minimalis"
+        AppDesignModel.BENTO_TEGAS -> if (code == "en") "Bento Crisp" else "Bento Tegas"
+    }
+
+    fun designModelDesc(model: AppDesignModel): String = when (model) {
+        AppDesignModel.MATERIAL_3 -> if (code == "en") {
+            "Expressive rounded corners with soft Material 3 elevation"
+        } else {
+            "Sudut membulat ekspresif dengan elevasi lembut khas Material 3"
+        }
+        AppDesignModel.MINIMAL_CLEAN -> if (code == "en") {
+            "Clean flat surfaces, hairline borders, and soft-filled inputs"
+        } else {
+            "Tampilan datar bersih, garis tipis, dan kolom input semi-transparan"
+        }
+        AppDesignModel.BENTO_TEGAS -> if (code == "en") {
+            "Crisp dashboard corners with structured high-contrast borders"
+        } else {
+            "Sudut tegas bergaya dashboard dengan bingkai garis kontras"
+        }
     }
 
     fun paketLabel(paket: PaketKredit): String = when (paket) {

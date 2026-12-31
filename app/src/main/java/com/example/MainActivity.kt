@@ -32,6 +32,8 @@ import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.Percent
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -42,6 +44,7 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -52,6 +55,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -84,6 +88,8 @@ import com.example.ui.screens.ResultScreen
 import com.example.ui.screens.ScannerScreen
 import com.example.ui.screens.SplashScreen
 import com.example.ui.theme.AppAccentColor
+import com.example.ui.theme.AppDesignModel
+import com.example.ui.theme.LocalDesignModel
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -127,12 +133,14 @@ private fun SimulasiKreditApp() {
 
     var themeMode by remember { mutableStateOf(prefs.loadThemeMode()) }
     var accentColor by remember { mutableStateOf(prefs.loadAccentColor()) }
+    var designModel by remember { mutableStateOf(prefs.loadDesignModel()) }
     var language by remember { mutableStateOf(prefs.loadLanguage()) }
     var showSplash by rememberSaveable { mutableStateOf(true) }
     var mountMainContent by remember { mutableStateOf(!showSplash) }
 
     LaunchedEffect(Unit) {
         if (!mountMainContent) {
+            withFrameNanos { }
             withFrameNanos { }
             mountMainContent = true
         }
@@ -147,6 +155,7 @@ private fun SimulasiKreditApp() {
     MyApplicationTheme(
         themeMode = themeMode,
         accentColor = accentColor,
+        designModel = designModel,
         forceLightSystemBars = showSplash
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -156,6 +165,7 @@ private fun SimulasiKreditApp() {
                     strings = strings,
                     themeMode = themeMode,
                     accentColor = accentColor,
+                    designModel = designModel,
                     language = language,
                     onThemeModeChange = { mode ->
                         themeMode = mode
@@ -164,6 +174,10 @@ private fun SimulasiKreditApp() {
                     onAccentColorChange = { color ->
                         accentColor = color
                         prefs.saveAccentColor(color)
+                    },
+                    onDesignModelChange = { model ->
+                        designModel = model
+                        prefs.saveDesignModel(model)
                     },
                     onLanguageChange = { newLang ->
                         language = newLang
@@ -190,9 +204,11 @@ private fun MainAppContent(
     strings: AppStrings,
     themeMode: ThemeMode,
     accentColor: AppAccentColor,
+    designModel: AppDesignModel,
     language: AppLanguage,
     onThemeModeChange: (ThemeMode) -> Unit,
     onAccentColorChange: (AppAccentColor) -> Unit,
+    onDesignModelChange: (AppDesignModel) -> Unit,
     onLanguageChange: (AppLanguage) -> Unit
 ) {
     var showSettings by rememberSaveable { mutableStateOf(false) }
@@ -248,37 +264,54 @@ private fun MainAppContent(
                 }
             } else if (useRail) {
                 Row(modifier = Modifier.fillMaxSize()) {
-                    NavigationRail(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        modifier = Modifier.fillMaxHeight()
-                    ) {
-                        AppTab.entries.forEach { tab ->
-                            val selected = currentTab == tab
-                            val tabLabel = tab.label(strings)
-                            NavigationRailItem(
-                                selected = selected,
-                                onClick = { selectTab(tab) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = tabLabel
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        text = tabLabel,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis,
-                                        fontSize = 11.sp
-                                    )
-                                },
-                                colors = NavigationRailItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer
-                                ),
-                                modifier = Modifier.testTag(tab.testTag)
+                    val activeModel = LocalDesignModel.current
+                    Row(modifier = Modifier.fillMaxHeight()) {
+                        NavigationRail(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            modifier = Modifier.fillMaxHeight()
+                        ) {
+                            AppTab.entries.forEach { tab ->
+                                val selected = currentTab == tab
+                                val tabLabel = tab.label(strings)
+                                NavigationRailItem(
+                                    selected = selected,
+                                    onClick = { selectTab(tab) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                            contentDescription = tabLabel
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            text = tabLabel,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
+                                            fontSize = 11.sp
+                                        )
+                                    },
+                                    colors = NavigationRailItemDefaults.colors(
+                                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                                        indicatorColor = if (activeModel == AppDesignModel.MINIMAL_CLEAN) {
+                                            Color.Transparent
+                                        } else {
+                                            MaterialTheme.colorScheme.primaryContainer
+                                        }
+                                    ),
+                                    modifier = Modifier.testTag(tab.testTag)
+                                )
+                            }
+                        }
+                        if (activeModel != AppDesignModel.MATERIAL_3) {
+                            VerticalDivider(
+                                thickness = if (activeModel == AppDesignModel.BENTO_TEGAS) 1.5.dp else 0.75.dp,
+                                color = if (activeModel == AppDesignModel.BENTO_TEGAS) {
+                                    MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+                                } else {
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                }
                             )
                         }
                     }
@@ -313,38 +346,55 @@ private fun MainAppContent(
                     containerColor = MaterialTheme.colorScheme.background,
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
                     bottomBar = {
-                        NavigationBar(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 4.dp
-                        ) {
-                            AppTab.entries.forEach { tab ->
-                                val selected = currentTab == tab
-                                val tabLabel = tab.label(strings)
-                                NavigationBarItem(
-                                    selected = selected,
-                                    onClick = { selectTab(tab) },
-                                    icon = {
-                                        Icon(
-                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                            contentDescription = tabLabel
-                                        )
-                                    },
-                                    label = {
-                                        Text(
-                                            text = tabLabel,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            overflow = TextOverflow.Ellipsis,
-                                            fontSize = 11.sp
-                                        )
-                                    },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer
-                                    ),
-                                    modifier = Modifier.testTag(tab.testTag)
+                        val activeModel = LocalDesignModel.current
+                        Column {
+                            if (activeModel != AppDesignModel.MATERIAL_3) {
+                                HorizontalDivider(
+                                    thickness = if (activeModel == AppDesignModel.BENTO_TEGAS) 1.5.dp else 0.75.dp,
+                                    color = if (activeModel == AppDesignModel.BENTO_TEGAS) {
+                                        MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+                                    } else {
+                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                    }
                                 )
+                            }
+                            NavigationBar(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                tonalElevation = if (activeModel == AppDesignModel.MATERIAL_3) 4.dp else 0.dp
+                            ) {
+                                AppTab.entries.forEach { tab ->
+                                    val selected = currentTab == tab
+                                    val tabLabel = tab.label(strings)
+                                    NavigationBarItem(
+                                        selected = selected,
+                                        onClick = { selectTab(tab) },
+                                        icon = {
+                                            Icon(
+                                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                                contentDescription = tabLabel
+                                            )
+                                        },
+                                        label = {
+                                            Text(
+                                                text = tabLabel,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis,
+                                                fontSize = 11.sp
+                                            )
+                                        },
+                                        colors = NavigationBarItemDefaults.colors(
+                                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                                            indicatorColor = if (activeModel == AppDesignModel.MINIMAL_CLEAN) {
+                                                Color.Transparent
+                                            } else {
+                                                MaterialTheme.colorScheme.primaryContainer
+                                            }
+                                        ),
+                                        modifier = Modifier.testTag(tab.testTag)
+                                    )
+                                }
                             }
                         }
                     }
@@ -387,9 +437,11 @@ private fun MainAppContent(
             SettingsSheet(
                 themeMode = themeMode,
                 accentColor = accentColor,
+                designModel = designModel,
                 language = language,
                 onThemeModeChange = onThemeModeChange,
                 onAccentColorChange = onAccentColorChange,
+                onDesignModelChange = onDesignModelChange,
                 onLanguageChange = onLanguageChange,
                 onDismiss = { showSettings = false }
             )

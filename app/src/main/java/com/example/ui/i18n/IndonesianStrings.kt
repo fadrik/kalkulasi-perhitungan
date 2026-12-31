@@ -40,6 +40,8 @@ object IndonesianStrings : AppStrings {
     // Settings
     override val settingsTitle = "Pengaturan & Info"
     override val themeSectionTitle = "Tema Tampilan"
+    override val designModelSectionTitle = "Model Tampilan"
+    override val designModelHint = "Ubah gaya tampilan tanpa mengubah data & hitungan"
     override val accentColorLabel = "Warna Aksen"
     override val languageSectionTitle = "Bahasa"
     override val colorSelectedDesc: (String) -> String = { "Warna $it dipilih" }

@@ -48,8 +48,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -84,6 +82,7 @@ import com.example.model.TjhOption
 import com.example.model.Wilayah
 import com.example.ui.CreditSimulationUiState
 import com.example.ui.components.AppDropdownField
+import com.example.ui.components.CompactOutlinedTextField
 import com.example.ui.components.DecimalTextField
 import com.example.ui.components.OptionCheckboxRow
 import com.example.ui.components.ResetConfirmationDialog
@@ -218,18 +217,18 @@ fun InputScreen(
                     .fillMaxWidth()
                     .widthIn(max = maxContentWidth)
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (isWide) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.Top
                     ) {
                         Column(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             VehicleAndPackageSection(
                                 paket = input.paket,
@@ -252,7 +251,7 @@ fun InputScreen(
                         }
                         Column(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             FinancingTermsSection(
                                 input = input,
@@ -475,12 +474,13 @@ private fun VehicleAndPackageSection(
             testTag = "dropdown_kategori"
         )
 
-        OutlinedTextField(
+        CompactOutlinedTextField(
             value = namaUnit,
             onValueChange = onNamaUnitChange,
             label = {
                 Text(
                     text = s.unitNameLabel,
+                    style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -488,17 +488,12 @@ private fun VehicleAndPackageSection(
             placeholder = {
                 Text(
                     text = s.unitNamePlaceholder,
+                    style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             },
             singleLine = true,
-            shape = MaterialTheme.shapes.medium,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                focusedLabelColor = MaterialTheme.colorScheme.primary
-            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("input_nama_unit")

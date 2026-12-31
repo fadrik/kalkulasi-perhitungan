@@ -52,9 +52,15 @@ fun rememberExpressiveButtonShape(
     restRadius: Dp = 24.dp,
     pressedRadius: Dp = 12.dp
 ): Pair<Shape, MutableInteractionSource> {
+    val designModel = LocalDesignModel.current
+    val (targetRest, targetPressed) = when (designModel) {
+        AppDesignModel.MATERIAL_3 -> restRadius to pressedRadius
+        AppDesignModel.MINIMAL_CLEAN -> 10.dp to 6.dp
+        AppDesignModel.BENTO_TEGAS -> 6.dp to 3.dp
+    }
     val isPressed by interactionSource.collectIsPressedAsState()
     val cornerRadius by animateDpAsState(
-        targetValue = if (isPressed) pressedRadius else restRadius,
+        targetValue = if (isPressed) targetPressed else targetRest,
         animationSpec = ExpressiveMotion.shapeSpring,
         label = "expressive_button_radius"
     )

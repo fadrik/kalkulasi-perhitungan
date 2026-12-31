@@ -82,8 +82,14 @@ import com.example.ui.components.ResetConfirmationDialog
 import com.example.ui.components.RiderMultiSelectField
 import com.example.ui.components.RupiahTextField
 import com.example.ui.components.SectionCard
+import com.example.ui.components.appCardBorder
+import com.example.ui.components.appCardTonalElevation
 import com.example.ui.i18n.appStrings
+import com.example.ui.theme.AppAccentColor
+import com.example.ui.theme.AppDesignModel
 import com.example.ui.theme.ExpressiveMotion
+import com.example.ui.theme.LocalAccentColor
+import com.example.ui.theme.LocalDesignModel
 import com.example.ui.theme.rememberExpressiveButtonShape
 
 private val TENOR_YEARS = (1..8).toList()
@@ -216,8 +222,8 @@ fun InsuranceProjectionScreen(
                     .fillMaxWidth()
                     .widthIn(max = 680.dp)
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 SectionCard(
                     title = s.insuranceCardTitle,
@@ -384,34 +390,63 @@ private fun InsuranceSummaryGradientCard(
     totalDiffLabel: String,
     totalDiffValue: String
 ) {
-    val accent = com.example.ui.theme.LocalAccentColor.current
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.extraLarge)
+    val accent = LocalAccentColor.current
+    val designModel = LocalDesignModel.current
+    val isMinimal = designModel == AppDesignModel.MINIMAL_CLEAN
+    val primaryTextColor = if (isMinimal) MaterialTheme.colorScheme.onSurface else Color.White
+    val mutedTextColor = if (isMinimal) MaterialTheme.colorScheme.onSurfaceVariant else Color.White.copy(alpha = 0.80f)
+    val dividerColor = if (isMinimal) MaterialTheme.colorScheme.outlineVariant else Color.White.copy(alpha = 0.22f)
+    val highlightValueColor = if (isMinimal) MaterialTheme.colorScheme.primary else Color.White
+    val cardShape = MaterialTheme.shapes.extraLarge
+
+    val cardBackgroundModifier = when (designModel) {
+        AppDesignModel.MATERIAL_3 -> Modifier
+            .clip(cardShape)
             .background(
                 Brush.linearGradient(
                     colors = listOf(accent.primaryLight, accent.primaryLightEnd)
                 )
             )
             .then(
-                if (accent == com.example.ui.theme.AppAccentColor.BLACK) {
+                if (accent == AppAccentColor.BLACK) {
                     Modifier.border(
                         width = 1.dp,
                         color = Color.White.copy(alpha = 0.14f),
-                        shape = MaterialTheme.shapes.extraLarge
+                        shape = cardShape
                     )
                 } else {
                     Modifier
                 }
             )
-            .padding(horizontal = 18.dp, vertical = 14.dp)
+        AppDesignModel.MINIMAL_CLEAN -> Modifier
+            .clip(cardShape)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(appCardBorder(), cardShape)
+        AppDesignModel.BENTO_TEGAS -> Modifier
+            .clip(cardShape)
+            .background(accent.primaryLight)
+            .border(
+                width = 1.5.dp,
+                color = if (accent == AppAccentColor.BLACK) {
+                    Color.White.copy(alpha = 0.28f)
+                } else {
+                    MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)
+                },
+                shape = cardShape
+            )
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(cardBackgroundModifier)
+            .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 12.dp),
+                    .padding(bottom = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -419,38 +454,51 @@ private fun InsuranceSummaryGradientCard(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = primaryTextColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(8.dp))
                 Surface(
-                    color = Color.White.copy(alpha = 0.2f),
-                    shape = RoundedCornerShape(999.dp)
+                    color = if (isMinimal) MaterialTheme.colorScheme.primaryContainer else Color.White.copy(alpha = 0.2f),
+                    shape = if (designModel == AppDesignModel.BENTO_TEGAS) RoundedCornerShape(4.dp) else RoundedCornerShape(999.dp)
                 ) {
                     Text(
                         text = regionLabel,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = if (isMinimal) MaterialTheme.colorScheme.onPrimaryContainer else Color.White,
                         maxLines = 1,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
             }
-            HorizontalDivider(color = Color.White.copy(alpha = 0.24f))
+            HorizontalDivider(color = dividerColor)
 
-            InsuranceSummaryRow(label = totalAllRiskLabel, value = totalAllRiskValue)
-            HorizontalDivider(color = Color.White.copy(alpha = 0.2f))
+            InsuranceSummaryRow(
+                label = totalAllRiskLabel,
+                value = totalAllRiskValue,
+                primaryTextColor = primaryTextColor,
+                mutedTextColor = mutedTextColor
+            )
+            HorizontalDivider(color = dividerColor)
 
-            InsuranceSummaryRow(label = totalTloLabel, value = totalTloValue)
-            HorizontalDivider(color = Color.White.copy(alpha = 0.2f))
+            InsuranceSummaryRow(
+                label = totalTloLabel,
+                value = totalTloValue,
+                primaryTextColor = primaryTextColor,
+                mutedTextColor = mutedTextColor
+            )
+            HorizontalDivider(color = dividerColor)
 
             InsuranceSummaryRow(
                 label = totalDiffLabel,
                 value = totalDiffValue,
-                highlight = true
+                highlight = true,
+                primaryTextColor = primaryTextColor,
+                mutedTextColor = mutedTextColor,
+                highlightValueColor = highlightValueColor
             )
         }
     }
@@ -460,7 +508,10 @@ private fun InsuranceSummaryGradientCard(
 private fun InsuranceSummaryRow(
     label: String,
     value: String,
-    highlight: Boolean = false
+    highlight: Boolean = false,
+    primaryTextColor: Color = Color.White,
+    mutedTextColor: Color = Color.White.copy(alpha = 0.80f),
+    highlightValueColor: Color = primaryTextColor
 ) {
     Row(
         modifier = Modifier
@@ -473,7 +524,7 @@ private fun InsuranceSummaryRow(
             text = label,
             style = if (highlight) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
             fontWeight = if (highlight) FontWeight.Bold else FontWeight.Normal,
-            color = if (highlight) Color.White else Color.White.copy(alpha = 0.80f),
+            color = if (highlight) primaryTextColor else mutedTextColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(0.48f)
@@ -483,7 +534,7 @@ private fun InsuranceSummaryRow(
             text = value,
             style = if (highlight) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold,
-            color = Color.White,
+            color = if (highlight) highlightValueColor else primaryTextColor,
             textAlign = TextAlign.End,
             maxLines = 1,
             modifier = Modifier.weight(0.52f)
@@ -509,13 +560,13 @@ private fun YearProjectionCard(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+        tonalElevation = appCardTonalElevation(),
+        border = appCardBorder()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(

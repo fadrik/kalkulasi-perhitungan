@@ -13,12 +13,16 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -26,6 +30,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -41,14 +46,15 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,11 +66,13 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -73,11 +81,13 @@ import com.example.ui.theme.AllRiskBadgeBg
 import com.example.ui.theme.AllRiskBadgeBgDark
 import com.example.ui.theme.AllRiskBadgeFg
 import com.example.ui.theme.AllRiskBadgeFgDark
+import com.example.ui.theme.AppDesignModel
 import com.example.ui.theme.ExpressiveMotion
 import com.example.ui.theme.KombinasiBadgeBg
 import com.example.ui.theme.KombinasiBadgeBgDark
 import com.example.ui.theme.KombinasiBadgeFg
 import com.example.ui.theme.KombinasiBadgeFgDark
+import com.example.ui.theme.LocalDesignModel
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.TloBadgeBg
 import com.example.ui.theme.TloBadgeBgDark
@@ -86,6 +96,139 @@ import com.example.ui.theme.TloBadgeFgDark
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+
+@Composable
+fun appCardBorder(): BorderStroke {
+    return when (LocalDesignModel.current) {
+        AppDesignModel.MATERIAL_3 -> BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+        )
+        AppDesignModel.MINIMAL_CLEAN -> BorderStroke(
+            0.75.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+        )
+        AppDesignModel.BENTO_TEGAS -> BorderStroke(
+            1.5.dp,
+            MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)
+        )
+    }
+}
+
+@Composable
+fun appCardTonalElevation(): Dp {
+    return when (LocalDesignModel.current) {
+        AppDesignModel.MATERIAL_3 -> 1.dp
+        AppDesignModel.MINIMAL_CLEAN, AppDesignModel.BENTO_TEGAS -> 0.dp
+    }
+}
+
+@Composable
+fun appInputColors(): TextFieldColors {
+    return when (LocalDesignModel.current) {
+        AppDesignModel.MATERIAL_3 -> OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+            focusedLabelColor = MaterialTheme.colorScheme.primary
+        )
+        AppDesignModel.MINIMAL_CLEAN -> OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.36f),
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f),
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.16f),
+            focusedLabelColor = MaterialTheme.colorScheme.primary
+        )
+        AppDesignModel.BENTO_TEGAS -> OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            focusedLabelColor = MaterialTheme.colorScheme.primary
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CompactOutlinedTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    singleLine: Boolean = true,
+    label: @Composable (() -> Unit)? = null,
+    placeholder: @Composable (() -> Unit)? = null,
+    leadingIcon: @Composable (() -> Unit)? = null,
+    trailingIcon: @Composable (() -> Unit)? = null,
+    prefix: @Composable (() -> Unit)? = null,
+    suffix: @Composable (() -> Unit)? = null,
+    supportingText: @Composable (() -> Unit)? = null,
+    isError: Boolean = false,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    colors: TextFieldColors = appInputColors()
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val textColor = if (enabled) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+    }
+    val textStyle = MaterialTheme.typography.bodyMedium.copy(color = textColor)
+    val shape = MaterialTheme.shapes.medium
+    val designModel = LocalDesignModel.current
+    val unfocusedThickness = if (designModel == AppDesignModel.BENTO_TEGAS) 1.25.dp else 1.dp
+    val focusedThickness = if (designModel == AppDesignModel.BENTO_TEGAS) 2.dp else 1.75.dp
+
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp),
+        enabled = enabled,
+        readOnly = readOnly,
+        singleLine = singleLine,
+        textStyle = textStyle,
+        cursorBrush = SolidColor(if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary),
+        visualTransformation = visualTransformation,
+        keyboardOptions = keyboardOptions,
+        interactionSource = interactionSource,
+        decorationBox = { innerTextField ->
+            OutlinedTextFieldDefaults.DecorationBox(
+                value = value,
+                innerTextField = innerTextField,
+                enabled = enabled,
+                singleLine = singleLine,
+                visualTransformation = visualTransformation,
+                interactionSource = interactionSource,
+                isError = isError,
+                label = label,
+                placeholder = placeholder,
+                leadingIcon = leadingIcon,
+                trailingIcon = trailingIcon,
+                prefix = prefix,
+                suffix = suffix,
+                supportingText = supportingText,
+                colors = colors,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp),
+                container = {
+                    OutlinedTextFieldDefaults.Container(
+                        enabled = enabled,
+                        isError = isError,
+                        interactionSource = interactionSource,
+                        colors = colors,
+                        shape = shape,
+                        focusedBorderThickness = focusedThickness,
+                        unfocusedBorderThickness = unfocusedThickness
+                    )
+                }
+            )
+        }
+    )
+}
 
 @Composable
 fun SectionCard(
@@ -100,18 +243,19 @@ fun SectionCard(
     trailing: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
+    val designModel = LocalDesignModel.current
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+        tonalElevation = appCardTonalElevation(),
+        border = appCardBorder()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier
@@ -134,21 +278,42 @@ fun SectionCard(
                     modifier = Modifier.weight(1f)
                 ) {
                     if (icon != null) {
+                        val iconShape = when (designModel) {
+                            AppDesignModel.MATERIAL_3 -> RoundedCornerShape(10.dp)
+                            AppDesignModel.MINIMAL_CLEAN -> RoundedCornerShape(8.dp)
+                            AppDesignModel.BENTO_TEGAS -> RoundedCornerShape(4.dp)
+                        }
                         Box(
                             modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(MaterialTheme.colorScheme.primaryContainer),
+                                .size(34.dp)
+                                .clip(iconShape)
+                                .then(
+                                    when (designModel) {
+                                        AppDesignModel.MATERIAL_3 -> Modifier.background(MaterialTheme.colorScheme.primaryContainer)
+                                        AppDesignModel.MINIMAL_CLEAN -> Modifier.border(
+                                            width = 1.dp,
+                                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                                            shape = iconShape
+                                        )
+                                        AppDesignModel.BENTO_TEGAS -> Modifier
+                                            .background(MaterialTheme.colorScheme.primaryContainer)
+                                            .border(
+                                                width = 1.dp,
+                                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                                                shape = iconShape
+                                            )
+                                    }
+                                ),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = icon,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
-                        Spacer(Modifier.width(12.dp))
+                        Spacer(Modifier.width(10.dp))
                     }
                     Column {
                         Text(
@@ -191,13 +356,19 @@ fun SectionCard(
                     )
                 }
             }
+            if (designModel == AppDesignModel.BENTO_TEGAS && (!collapsible || expanded)) {
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                )
+            }
             if (collapsible) {
                 AnimatedVisibility(
                     visible = expanded,
                     enter = expandVertically(animationSpec = ExpressiveMotion.spatialDefault),
                     exit = shrinkVertically(animationSpec = ExpressiveMotion.spatialDefault)
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         content()
                     }
                 }
@@ -292,7 +463,7 @@ fun CompactSearchField(
     modifier: Modifier = Modifier,
     testTag: String = ""
 ) {
-    OutlinedTextField(
+    CompactOutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
         placeholder = {
@@ -308,7 +479,7 @@ fun CompactSearchField(
                 imageVector = Icons.Rounded.Search,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(18.dp)
             )
         },
         trailingIcon = {
@@ -324,13 +495,7 @@ fun CompactSearchField(
             }
         },
         singleLine = true,
-        shape = RoundedCornerShape(14.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-            focusedContainerColor = MaterialTheme.colorScheme.surface,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surface
-        ),
+        colors = appInputColors(),
         modifier = modifier
             .fillMaxWidth()
             .then(if (testTag.isNotEmpty()) Modifier.testTag(testTag) else Modifier)
@@ -383,7 +548,7 @@ fun <T> AppDropdownField(
         onExpandedChange = { if (enabled) expanded = !expanded },
         modifier = modifier.fillMaxWidth()
     ) {
-        OutlinedTextField(
+        CompactOutlinedTextField(
             value = optionLabel(selectedValue),
             onValueChange = {},
             readOnly = true,
@@ -392,18 +557,13 @@ fun <T> AppDropdownField(
             label = {
                 Text(
                     text = label,
+                    style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded && enabled) },
-            supportingText = supportingText?.let { { Text(it) } },
-            shape = MaterialTheme.shapes.medium,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                focusedLabelColor = MaterialTheme.colorScheme.primary
-            ),
+            supportingText = supportingText?.let { { Text(it, style = MaterialTheme.typography.bodySmall) } },
             modifier = Modifier
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                 .fillMaxWidth()
@@ -454,7 +614,7 @@ fun RupiahTextField(
 ) {
     val rupiahTransformation = remember { RupiahVisualTransformation() }
 
-    OutlinedTextField(
+    CompactOutlinedTextField(
         value = value,
         onValueChange = { incoming ->
             val digitsOnly = incoming.filter { it.isDigit() }
@@ -468,6 +628,7 @@ fun RupiahTextField(
         label = {
             Text(
                 text = label,
+                style = MaterialTheme.typography.bodySmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -475,6 +636,7 @@ fun RupiahTextField(
         placeholder = {
             Text(
                 text = placeholder,
+                style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -482,22 +644,16 @@ fun RupiahTextField(
         prefix = {
             Text(
                 text = "Rp ",
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         },
         singleLine = true,
         isError = errorText != null,
-        supportingText = errorText?.let { { Text(it) } },
+        supportingText = errorText?.let { { Text(it, style = MaterialTheme.typography.bodySmall) } },
         visualTransformation = rupiahTransformation,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        shape = MaterialTheme.shapes.medium,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-            focusedLabelColor = MaterialTheme.colorScheme.primary
-        ),
         modifier = modifier
             .fillMaxWidth()
             .testTag(testTag)
@@ -561,13 +717,14 @@ fun DecimalTextField(
     testTag: String = "",
     enabled: Boolean = true
 ) {
-    OutlinedTextField(
+    CompactOutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         enabled = enabled,
         label = {
             Text(
                 text = label,
+                style = MaterialTheme.typography.bodySmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -575,6 +732,7 @@ fun DecimalTextField(
         placeholder = {
             Text(
                 text = placeholder,
+                style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -582,19 +740,13 @@ fun DecimalTextField(
         suffix = {
             Text(
                 text = suffixText,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        shape = MaterialTheme.shapes.medium,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-            focusedLabelColor = MaterialTheme.colorScheme.primary
-        ),
         modifier = modifier
             .fillMaxWidth()
             .testTag(testTag)

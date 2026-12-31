@@ -96,6 +96,8 @@ import com.example.domain.PdfHistoryManager
 import com.example.domain.ScannerImageProcessor
 import com.example.ui.components.CompactSearchField
 import com.example.ui.components.ExpressiveLoadingIndicator
+import com.example.ui.components.appCardBorder
+import com.example.ui.components.appCardTonalElevation
 import com.example.ui.i18n.appLanguage
 import com.example.ui.i18n.appStrings
 import kotlinx.coroutines.Dispatchers
@@ -500,14 +502,14 @@ fun PdfViewerScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(24.dp),
+                            .padding(12.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Surface(
                             shape = MaterialTheme.shapes.extraLarge,
                             color = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 1.dp,
-                            shadowElevation = 2.dp,
+                            tonalElevation = appCardTonalElevation(),
+                            border = appCardBorder(),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .widthIn(max = 560.dp)
@@ -559,9 +561,9 @@ fun PdfViewerScreen(
                                 .widthIn(max = 680.dp)
                                 .testTag("pdf_history_list"),
                             contentPadding = PaddingValues(
-                                start = 16.dp,
-                                end = 16.dp,
-                                top = 8.dp,
+                                start = 6.dp,
+                                end = 6.dp,
+                                top = 6.dp,
                                 bottom = 92.dp
                             ),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -646,7 +648,8 @@ fun PdfViewerScreen(
                                     Surface(
                                         shape = MaterialTheme.shapes.large,
                                         color = MaterialTheme.colorScheme.surface,
-                                        tonalElevation = 1.dp,
+                                        tonalElevation = appCardTonalElevation(),
+                                        border = appCardBorder(),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Text(
@@ -914,8 +917,8 @@ private fun PdfHistoryCard(
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-        shadowElevation = 1.dp,
+        tonalElevation = appCardTonalElevation(),
+        border = appCardBorder(),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onOpen)

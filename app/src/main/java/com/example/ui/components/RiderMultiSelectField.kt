@@ -25,8 +25,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -77,7 +75,7 @@ fun RiderMultiSelectField(
     }
 
     Box(modifier = modifier.fillMaxWidth()) {
-        OutlinedTextField(
+        CompactOutlinedTextField(
             value = displayText,
             onValueChange = {},
             readOnly = true,
@@ -85,6 +83,7 @@ fun RiderMultiSelectField(
             label = {
                 Text(
                     text = s.riderFieldLabel(MAX_INSURANCE_RIDERS),
+                    style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -99,16 +98,11 @@ fun RiderMultiSelectField(
             supportingText = {
                 Text(
                     text = helperText,
+                    style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             },
-            shape = MaterialTheme.shapes.medium,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                focusedLabelColor = MaterialTheme.colorScheme.primary
-            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag(testTag)

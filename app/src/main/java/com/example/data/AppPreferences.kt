@@ -17,6 +17,7 @@ import com.example.model.TjhOption
 import com.example.model.Wilayah
 import com.example.ui.i18n.AppLanguage
 import com.example.ui.theme.AppAccentColor
+import com.example.ui.theme.AppDesignModel
 import com.example.ui.theme.ThemeMode
 import org.json.JSONObject
 
@@ -42,6 +43,15 @@ class AppPreferences(context: Context) {
 
     fun saveAccentColor(accent: AppAccentColor) {
         prefs.edit().putString(KEY_ACCENT_COLOR, accent.name).apply()
+    }
+
+    fun loadDesignModel(): AppDesignModel {
+        val name = prefs.getString(KEY_DESIGN_MODEL, AppDesignModel.MATERIAL_3.name)
+        return runCatching { AppDesignModel.valueOf(name ?: "") }.getOrDefault(AppDesignModel.MATERIAL_3)
+    }
+
+    fun saveDesignModel(model: AppDesignModel) {
+        prefs.edit().putString(KEY_DESIGN_MODEL, model.name).apply()
     }
 
     fun loadLastTab(defaultName: String): String {
@@ -285,6 +295,7 @@ class AppPreferences(context: Context) {
         private const val PREFS_NAME = "simulasi_kredit_prefs_v3"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_ACCENT_COLOR = "accent_color"
+        private const val KEY_DESIGN_MODEL = "design_model"
         private const val KEY_LAST_TAB = "last_tab"
         private const val KEY_LANGUAGE = "app_language"
 

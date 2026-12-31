@@ -40,6 +40,8 @@ object EnglishStrings : AppStrings {
     // Settings
     override val settingsTitle = "Settings & Info"
     override val themeSectionTitle = "Appearance"
+    override val designModelSectionTitle = "Design Model"
+    override val designModelHint = "Switch visual style without changing data or calculations"
     override val accentColorLabel = "Accent Color"
     override val languageSectionTitle = "Language"
     override val colorSelectedDesc: (String) -> String = { "$it color selected" }

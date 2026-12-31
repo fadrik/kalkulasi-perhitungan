@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Percent
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -63,6 +64,7 @@ import com.example.BuildConfig
 import com.example.ui.i18n.AppLanguage
 import com.example.ui.i18n.appStrings
 import com.example.ui.theme.AppAccentColor
+import com.example.ui.theme.AppDesignModel
 import com.example.ui.theme.ThemeMode
 
 private val APP_VERSION_LABEL = "v${BuildConfig.VERSION_NAME}"
@@ -73,9 +75,11 @@ private const val SUPPORT_EMAIL = "fadrichome7@gmail.com"
 fun SettingsSheet(
     themeMode: ThemeMode,
     accentColor: AppAccentColor,
+    designModel: AppDesignModel,
     language: AppLanguage,
     onThemeModeChange: (ThemeMode) -> Unit,
     onAccentColorChange: (AppAccentColor) -> Unit,
+    onDesignModelChange: (AppDesignModel) -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -209,6 +213,66 @@ fun SettingsSheet(
                         }
                     }
                 }
+            }
+
+            // Model Tampilan (UI Design Model)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Style,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Column {
+                        Text(
+                            text = s.designModelSectionTitle,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = s.designModelHint,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    AppDesignModel.entries.forEachIndexed { index, model ->
+                        SegmentedButton(
+                            selected = designModel == model,
+                            onClick = { onDesignModelChange(model) },
+                            shape = SegmentedButtonDefaults.itemShape(
+                                index = index,
+                                count = AppDesignModel.entries.size
+                            ),
+                            modifier = Modifier.testTag("design_model_${model.name.lowercase()}")
+                        ) {
+                            Text(
+                                text = s.designModelLabel(model),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+
+                Text(
+                    text = s.designModelDesc(designModel),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Medium
+                )
             }
 
             // Warna Aksen

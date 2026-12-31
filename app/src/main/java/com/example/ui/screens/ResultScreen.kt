@@ -95,9 +95,15 @@ import com.example.ui.components.AmortizationScheduleSheet
 import com.example.ui.components.InsuranceTypeBadge
 import com.example.ui.components.PdfSource
 import com.example.ui.components.PdfViewerDialog
+import com.example.ui.components.appCardBorder
+import com.example.ui.components.appCardTonalElevation
 import com.example.ui.i18n.appStrings
+import com.example.ui.theme.AppAccentColor
+import com.example.ui.theme.AppDesignModel
 import com.example.ui.theme.ExpressiveMotion
 import com.example.ui.theme.JetBrainsMonoFamily
+import com.example.ui.theme.LocalAccentColor
+import com.example.ui.theme.LocalDesignModel
 import com.example.ui.theme.rememberExpressiveButtonShape
 import kotlinx.coroutines.launch
 import java.io.File
@@ -225,8 +231,8 @@ fun ResultScreen(
                     .fillMaxWidth()
                     .widthIn(max = 680.dp)
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Single seamless gradient Summary Table Card
                 SummaryTableCard(
@@ -802,33 +808,62 @@ private fun SummaryTableCard(
     onSelectTenorYear: (Int) -> Unit = {}
 ) {
     val s = appStrings()
-    val accent = com.example.ui.theme.LocalAccentColor.current
+    val accent = LocalAccentColor.current
+    val designModel = LocalDesignModel.current
+    val isMinimal = designModel == AppDesignModel.MINIMAL_CLEAN
+    val primaryTextColor = if (isMinimal) MaterialTheme.colorScheme.onSurface else Color.White
+    val mutedTextColor = if (isMinimal) MaterialTheme.colorScheme.onSurfaceVariant else Color.White.copy(alpha = 0.80f)
+    val dividerColor = if (isMinimal) MaterialTheme.colorScheme.outlineVariant else Color.White.copy(alpha = 0.22f)
+    val highlightValueColor = if (isMinimal) MaterialTheme.colorScheme.primary else Color.White
+    val cardShape = MaterialTheme.shapes.extraLarge
+
     val gradientBrush = remember(accent) {
         Brush.linearGradient(colors = listOf(accent.primaryLight, accent.primaryLightEnd))
     }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.extraLarge)
+    val cardBackgroundModifier = when (designModel) {
+        AppDesignModel.MATERIAL_3 -> Modifier
+            .clip(cardShape)
             .background(gradientBrush)
             .then(
-                if (accent == com.example.ui.theme.AppAccentColor.BLACK) {
+                if (accent == AppAccentColor.BLACK) {
                     Modifier.border(
                         width = 1.dp,
                         color = Color.White.copy(alpha = 0.14f),
-                        shape = MaterialTheme.shapes.extraLarge
+                        shape = cardShape
                     )
                 } else {
                     Modifier
                 }
             )
-            .padding(horizontal = 18.dp, vertical = 14.dp)
+        AppDesignModel.MINIMAL_CLEAN -> Modifier
+            .clip(cardShape)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(appCardBorder(), cardShape)
+        AppDesignModel.BENTO_TEGAS -> Modifier
+            .clip(cardShape)
+            .background(accent.primaryLight)
+            .border(
+                width = 1.5.dp,
+                color = if (accent == AppAccentColor.BLACK) {
+                    Color.White.copy(alpha = 0.28f)
+                } else {
+                    MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)
+                },
+                shape = cardShape
+            )
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(cardBackgroundModifier)
+            .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = if (availableTenorYears.size > 1) 6.dp else 12.dp),
+                    .padding(bottom = if (availableTenorYears.size > 1) 6.dp else 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -836,21 +871,21 @@ private fun SummaryTableCard(
                     text = s.resultTableTitle,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = primaryTextColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(8.dp))
                 Surface(
-                    color = Color.White.copy(alpha = 0.2f),
-                    shape = RoundedCornerShape(999.dp)
+                    color = if (isMinimal) MaterialTheme.colorScheme.primaryContainer else Color.White.copy(alpha = 0.2f),
+                    shape = if (designModel == AppDesignModel.BENTO_TEGAS) RoundedCornerShape(4.dp) else RoundedCornerShape(999.dp)
                 ) {
                     Text(
                         text = result.skemaPembayaranSingkat,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = if (isMinimal) MaterialTheme.colorScheme.onPrimaryContainer else Color.White,
                         maxLines = 1,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
@@ -866,7 +901,7 @@ private fun SummaryTableCard(
                     Text(
                         text = s.resultTenorSelectorLabel,
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.80f),
+                        color = mutedTextColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -879,28 +914,43 @@ private fun SummaryTableCard(
                     ) {
                         availableTenorYears.forEach { year ->
                             val isSelected = year == selectedTenorYear
+                            val pillShape = if (designModel == AppDesignModel.BENTO_TEGAS) RoundedCornerShape(4.dp) else RoundedCornerShape(999.dp)
                             Box(
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
-                                    .clip(RoundedCornerShape(999.dp))
+                                    .clip(pillShape)
                                     .clickable { onSelectTenorYear(year) }
                                     .semantics { selected = isSelected }
                                     .testTag("result_tenor_btn_$year"),
                                 contentAlignment = Alignment.Center
                             ) {
+                                val chipBg = when {
+                                    isMinimal && isSelected -> MaterialTheme.colorScheme.primary
+                                    isMinimal -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                    isSelected -> Color.White
+                                    else -> Color.White.copy(alpha = 0.16f)
+                                }
+                                val chipFg = when {
+                                    isMinimal && isSelected -> MaterialTheme.colorScheme.onPrimary
+                                    isMinimal -> MaterialTheme.colorScheme.onSurface
+                                    isSelected -> accent.primaryLight
+                                    else -> Color.White
+                                }
+                                val chipBorder = when {
+                                    isSelected -> null
+                                    isMinimal -> BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant)
+                                    else -> BorderStroke(1.dp, Color.White.copy(alpha = 0.28f))
+                                }
                                 Surface(
-                                    color = if (isSelected) Color.White else Color.White.copy(alpha = 0.16f),
-                                    shape = RoundedCornerShape(999.dp),
-                                    border = if (isSelected) null else BorderStroke(
-                                        width = 1.dp,
-                                        color = Color.White.copy(alpha = 0.28f)
-                                    )
+                                    color = chipBg,
+                                    shape = pillShape,
+                                    border = chipBorder
                                 ) {
                                     Text(
                                         text = s.tenorPillLabel(year),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (isSelected) accent.primaryLight else Color.White,
+                                        color = chipFg,
                                         maxLines = 1,
                                         softWrap = false,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
@@ -911,22 +961,49 @@ private fun SummaryTableCard(
                     }
                 }
             }
-            HorizontalDivider(color = Color.White.copy(alpha = 0.24f))
+            HorizontalDivider(color = dividerColor)
 
-            TableRow(s.resultTablePackage, s.paketLabel(result.input.paket))
-            TableRow(s.resultTableUnit, result.unitDisplay)
-            TableRow(s.resultTableOtr, CreditCalculator.formatRupiah(result.otr))
+            TableRow(
+                label = s.resultTablePackage,
+                value = s.paketLabel(result.input.paket),
+                primaryTextColor = primaryTextColor,
+                mutedTextColor = mutedTextColor,
+                dividerColor = dividerColor
+            )
+            TableRow(
+                label = s.resultTableUnit,
+                value = result.unitDisplay,
+                primaryTextColor = primaryTextColor,
+                mutedTextColor = mutedTextColor,
+                dividerColor = dividerColor
+            )
+            TableRow(
+                label = s.resultTableOtr,
+                value = CreditCalculator.formatRupiah(result.otr),
+                primaryTextColor = primaryTextColor,
+                mutedTextColor = mutedTextColor,
+                dividerColor = dividerColor
+            )
 
             SplitTableRow(
                 label = s.resultTablePureDp,
                 leftText = CreditCalculator.formatPercent(result.dpPersenAktual),
-                rightText = CreditCalculator.formatRupiah(result.details.dpMurni)
+                rightText = CreditCalculator.formatRupiah(result.details.dpMurni),
+                primaryTextColor = primaryTextColor,
+                mutedTextColor = mutedTextColor,
+                dividerColor = dividerColor
             )
 
             val tenorUnitLabel = if (s.code == "en" && result.tenorTahun == 1) "Year" else s.yearsLabel
-            TableRow(s.resultTableTenor, "${result.tenorTahun} $tenorUnitLabel")
+            TableRow(
+                label = s.resultTableTenor,
+                value = "${result.tenorTahun} $tenorUnitLabel",
+                primaryTextColor = primaryTextColor,
+                mutedTextColor = mutedTextColor,
+                dividerColor = dividerColor
+            )
 
-            // Insurance Type row with dark-surface badge
+            // Insurance Type row
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -943,7 +1020,7 @@ private fun SummaryTableCard(
                 Text(
                     text = s.resultTableInsuranceType,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.80f),
+                    color = mutedTextColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(0.42f)
@@ -956,12 +1033,12 @@ private fun SummaryTableCard(
                     InsuranceTypeBadge(
                         jenis = result.input.jenisAsuransi,
                         label = coverageLabel,
-                        onDarkSurface = true,
+                        onDarkSurface = !isMinimal,
                         maxLines = 2
                     )
                 }
             }
-            HorizontalDivider(color = Color.White.copy(alpha = 0.2f))
+            HorizontalDivider(color = dividerColor)
 
             TableRow(
                 label = s.insuranceTableLabel(result.isFullAsuPH, !result.isFullAsuPH && result.input.asuransiMasukPH && result.tenorTahun > 1),
@@ -970,37 +1047,57 @@ private fun SummaryTableCard(
                     result.isFreeInsurance -> s.resultFreePlusExtras(CreditCalculator.formatRupiah(result.asuransiTampilNominal))
                     result.isFullAsuPH -> s.resultZeroInPh
                     else -> CreditCalculator.formatRupiah(result.asuransiTampilNominal)
-                }
+                },
+                primaryTextColor = primaryTextColor,
+                mutedTextColor = mutedTextColor,
+                dividerColor = dividerColor
             )
 
             SplitTableRow(
                 label = s.resultTableProvision,
                 leftText = CreditCalculator.formatPercent(result.provisiPersen),
                 rightText = if (result.input.provisiMasukPH) "" else CreditCalculator.formatRupiah(result.details.nominalProvisi),
-                muted = result.input.provisiMasukPH
+                muted = result.input.provisiMasukPH,
+                primaryTextColor = primaryTextColor,
+                mutedTextColor = mutedTextColor,
+                dividerColor = dividerColor
             )
 
             TableRow(
                 label = s.resultTableAdmin,
-                value = if (result.input.adminMasukPH) s.resultZeroInPh else CreditCalculator.formatRupiah(result.admin)
+                value = if (result.input.adminMasukPH) s.resultZeroInPh else CreditCalculator.formatRupiah(result.admin),
+                primaryTextColor = primaryTextColor,
+                mutedTextColor = mutedTextColor,
+                dividerColor = dividerColor
             )
 
             TableRow(
                 label = s.resultTableFlatInterest,
-                value = CreditCalculator.formatPercent(result.bungaTahunanPersen)
+                value = CreditCalculator.formatPercent(result.bungaTahunanPersen),
+                primaryTextColor = primaryTextColor,
+                mutedTextColor = mutedTextColor,
+                dividerColor = dividerColor
             )
 
             TableRow(
                 label = s.resultTableInstallment,
                 value = s.resultTableInstallmentVal(CreditCalculator.formatRupiah(result.angsuranBulat), result.tenorDisplayBulan),
-                highlight = true
+                highlight = true,
+                primaryTextColor = primaryTextColor,
+                mutedTextColor = mutedTextColor,
+                dividerColor = dividerColor,
+                highlightValueColor = highlightValueColor
             )
 
             TableRow(
                 label = s.resultTableTdp,
                 value = CreditCalculator.formatRupiah(result.tdpBulat),
                 highlight = true,
-                showDivider = false
+                showDivider = false,
+                primaryTextColor = primaryTextColor,
+                mutedTextColor = mutedTextColor,
+                dividerColor = dividerColor,
+                highlightValueColor = highlightValueColor
             )
         }
     }
@@ -1012,7 +1109,11 @@ private fun TableRow(
     value: String,
     subValue: String? = null,
     highlight: Boolean = false,
-    showDivider: Boolean = true
+    showDivider: Boolean = true,
+    primaryTextColor: Color = Color.White,
+    mutedTextColor: Color = Color.White.copy(alpha = 0.80f),
+    dividerColor: Color = Color.White.copy(alpha = 0.20f),
+    highlightValueColor: Color = primaryTextColor
 ) {
     Column {
         Row(
@@ -1026,7 +1127,7 @@ private fun TableRow(
                 text = label,
                 style = if (highlight) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
                 fontWeight = if (highlight) FontWeight.Bold else FontWeight.Normal,
-                color = if (highlight) Color.White else Color.White.copy(alpha = 0.80f),
+                color = if (highlight) primaryTextColor else mutedTextColor,
                 modifier = Modifier.weight(0.42f)
             )
             Column(
@@ -1037,21 +1138,21 @@ private fun TableRow(
                     text = value,
                     style = if (highlight) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
                     fontWeight = if (highlight) FontWeight.Bold else FontWeight.SemiBold,
-                    color = Color.White,
+                    color = if (highlight) highlightValueColor else primaryTextColor,
                     textAlign = TextAlign.End
                 )
                 if (subValue != null) {
                     Text(
                         text = subValue,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.78f),
+                        color = mutedTextColor,
                         textAlign = TextAlign.End
                     )
                 }
             }
         }
         if (showDivider) {
-            HorizontalDivider(color = Color.White.copy(alpha = 0.2f))
+            HorizontalDivider(color = dividerColor)
         }
     }
 }
@@ -1061,9 +1162,12 @@ private fun SplitTableRow(
     label: String,
     leftText: String,
     rightText: String,
-    muted: Boolean = false
+    muted: Boolean = false,
+    primaryTextColor: Color = Color.White,
+    mutedTextColor: Color = Color.White.copy(alpha = 0.80f),
+    dividerColor: Color = Color.White.copy(alpha = 0.20f)
 ) {
-    val valueColor = if (muted) Color.White.copy(alpha = 0.45f) else Color.White
+    val valueColor = if (muted) primaryTextColor.copy(alpha = 0.45f) else primaryTextColor
     Column {
         Row(
             modifier = Modifier
@@ -1074,7 +1178,7 @@ private fun SplitTableRow(
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.80f),
+                color = mutedTextColor,
                 modifier = Modifier.weight(0.42f)
             )
             Row(
@@ -1092,7 +1196,7 @@ private fun SplitTableRow(
                     Text(
                         text = "  |  ",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.45f)
+                        color = primaryTextColor.copy(alpha = 0.40f)
                     )
                     Text(
                         text = rightText,
@@ -1104,7 +1208,7 @@ private fun SplitTableRow(
                 }
             }
         }
-        HorizontalDivider(color = Color.White.copy(alpha = 0.2f))
+        HorizontalDivider(color = dividerColor)
     }
 }
 
@@ -1121,15 +1225,15 @@ private fun ExpandableBreakdownCard(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+        tonalElevation = appCardTonalElevation(),
+        border = appCardBorder()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onToggle)
-                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                    .padding(horizontal = 12.dp, vertical = 12.dp)
                     .testTag(testTag),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -1173,7 +1277,7 @@ private fun ExpandableBreakdownCard(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                        .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

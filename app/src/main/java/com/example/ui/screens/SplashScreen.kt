@@ -87,28 +87,28 @@ fun SplashScreen(
             )
         }
         launch {
-            delay(160)
+            delay(140)
             launch {
                 textAlpha.animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing)
+                    animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing)
                 )
             }
             launch {
                 textOffsetY.animateTo(
                     targetValue = 0f,
-                    animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing)
+                    animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing)
                 )
             }
         }
         launch {
-            delay(140)
+            delay(180)
             progress.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 1580, easing = FastOutSlowInEasing)
+                animationSpec = tween(durationMillis = 2420, easing = FastOutSlowInEasing)
             )
         }
-        delay(1800)
+        delay(2800)
         onFinished()
     }
 

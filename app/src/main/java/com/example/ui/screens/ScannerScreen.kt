@@ -107,6 +107,8 @@ import com.example.domain.ScannerImageProcessor
 import com.example.ui.components.CompactSearchField
 import com.example.ui.components.ExpressiveLoadingIndicator
 import com.example.ui.components.ScanPageEditorDialog
+import com.example.ui.components.appCardBorder
+import com.example.ui.components.appCardTonalElevation
 import com.example.ui.i18n.appLanguage
 import com.example.ui.i18n.appStrings
 import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
@@ -467,8 +469,8 @@ fun ScannerScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 110.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                contentPadding = PaddingValues(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 110.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (draftPages.isNotEmpty()) {
                     item {
@@ -558,7 +560,8 @@ fun ScannerScreen(
                             Surface(
                                 shape = MaterialTheme.shapes.large,
                                 color = MaterialTheme.colorScheme.surface,
-                                tonalElevation = 1.dp,
+                                tonalElevation = appCardTonalElevation(),
+                                border = appCardBorder(),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
@@ -802,8 +805,8 @@ private fun EmptyScannerCard() {
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-        shadowElevation = 2.dp,
+        tonalElevation = appCardTonalElevation(),
+        border = appCardBorder(),
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 48.dp)
@@ -862,13 +865,13 @@ private fun DraftDocumentCard(
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-        shadowElevation = 2.dp,
+        tonalElevation = appCardTonalElevation(),
+        border = appCardBorder(),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             // Document Name + Rename + Clear
             Row(
@@ -1174,8 +1177,8 @@ private fun SavedScanDocCard(
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-        shadowElevation = 1.dp,
+        tonalElevation = appCardTonalElevation(),
+        border = appCardBorder(),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onOpen)
