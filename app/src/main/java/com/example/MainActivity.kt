@@ -143,6 +143,7 @@ private fun SimulasiKreditApp() {
     LaunchedEffect(Unit) {
         if (!mountMainContent) {
             withFrameNanos { }
+            withFrameNanos { }
             mountMainContent = true
         }
     }
