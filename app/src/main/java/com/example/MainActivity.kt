@@ -89,6 +89,7 @@ import com.example.ui.screens.ScannerScreen
 import com.example.ui.screens.SplashScreen
 import com.example.ui.theme.AppAccentColor
 import com.example.ui.theme.AppDesignModel
+import com.example.ui.theme.AppFontOption
 import com.example.ui.theme.LocalDesignModel
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.theme.ThemeMode
@@ -134,13 +135,13 @@ private fun SimulasiKreditApp() {
     var themeMode by remember { mutableStateOf(prefs.loadThemeMode()) }
     var accentColor by remember { mutableStateOf(prefs.loadAccentColor()) }
     var designModel by remember { mutableStateOf(prefs.loadDesignModel()) }
+    var fontOption by remember { mutableStateOf(prefs.loadFontOption()) }
     var language by remember { mutableStateOf(prefs.loadLanguage()) }
     var showSplash by rememberSaveable { mutableStateOf(true) }
     var mountMainContent by remember { mutableStateOf(!showSplash) }
 
     LaunchedEffect(Unit) {
         if (!mountMainContent) {
-            withFrameNanos { }
             withFrameNanos { }
             mountMainContent = true
         }
@@ -156,6 +157,7 @@ private fun SimulasiKreditApp() {
         themeMode = themeMode,
         accentColor = accentColor,
         designModel = designModel,
+        fontOption = fontOption,
         forceLightSystemBars = showSplash
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -166,6 +168,7 @@ private fun SimulasiKreditApp() {
                     themeMode = themeMode,
                     accentColor = accentColor,
                     designModel = designModel,
+                    fontOption = fontOption,
                     language = language,
                     onThemeModeChange = { mode ->
                         themeMode = mode
@@ -178,6 +181,10 @@ private fun SimulasiKreditApp() {
                     onDesignModelChange = { model ->
                         designModel = model
                         prefs.saveDesignModel(model)
+                    },
+                    onFontOptionChange = { font ->
+                        fontOption = font
+                        prefs.saveFontOption(font)
                     },
                     onLanguageChange = { newLang ->
                         language = newLang
@@ -205,10 +212,12 @@ private fun MainAppContent(
     themeMode: ThemeMode,
     accentColor: AppAccentColor,
     designModel: AppDesignModel,
+    fontOption: AppFontOption,
     language: AppLanguage,
     onThemeModeChange: (ThemeMode) -> Unit,
     onAccentColorChange: (AppAccentColor) -> Unit,
     onDesignModelChange: (AppDesignModel) -> Unit,
+    onFontOptionChange: (AppFontOption) -> Unit,
     onLanguageChange: (AppLanguage) -> Unit
 ) {
     var showSettings by rememberSaveable { mutableStateOf(false) }
@@ -438,10 +447,12 @@ private fun MainAppContent(
                 themeMode = themeMode,
                 accentColor = accentColor,
                 designModel = designModel,
+                fontOption = fontOption,
                 language = language,
                 onThemeModeChange = onThemeModeChange,
                 onAccentColorChange = onAccentColorChange,
                 onDesignModelChange = onDesignModelChange,
+                onFontOptionChange = onFontOptionChange,
                 onLanguageChange = onLanguageChange,
                 onDismiss = { showSettings = false }
             )

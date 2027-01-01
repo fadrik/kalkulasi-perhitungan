@@ -16,6 +16,7 @@ import com.example.model.TjhOption
 import com.example.model.Wilayah
 import com.example.ui.theme.AppAccentColor
 import com.example.ui.theme.AppDesignModel
+import com.example.ui.theme.AppFontOption
 import com.example.ui.theme.ThemeMode
 import java.util.Locale
 
@@ -90,6 +91,9 @@ interface AppStrings {
     val themeSectionTitle: String
     val designModelSectionTitle: String
     val designModelHint: String
+    val fontSectionTitle: String
+    val fontSelectorSubtitle: String
+    val fontSamplePreview: String
     val accentColorLabel: String
     val languageSectionTitle: String
     val colorSelectedDesc: (String) -> String
@@ -105,6 +109,10 @@ interface AppStrings {
     val infoScannerTitle: String
     val infoScannerDesc: String
     val appVersionLabel: String
+    val aboutKalkulasiTitle: String
+    val aboutKalkulasiSubtitle: String
+    val aboutKalkulasiIntro: String
+    val aboutKalkulasiFeaturesTitle: String
     val supportLabel: String
     val supportSubjectPrefix: String
     val noEmailAppToast: String
@@ -494,6 +502,20 @@ interface AppStrings {
         } else {
             "Sudut tegas bergaya dashboard dengan bingkai garis kontras"
         }
+    }
+
+    fun fontLabel(font: AppFontOption): String = when (font) {
+        AppFontOption.PLUS_JAKARTA -> "Plus Jakarta"
+        AppFontOption.ROBOTO -> "Roboto"
+        AppFontOption.POPPINS -> "Poppins"
+        AppFontOption.MONTSERRAT -> "Montserrat"
+        AppFontOption.OPEN_SANS -> "Open Sans"
+        AppFontOption.LATO -> "Lato"
+        AppFontOption.INTER -> "Inter"
+        AppFontOption.OUTFIT -> "Outfit"
+        AppFontOption.SPACE_GROTESK -> "Space Grotesk"
+        AppFontOption.ROBOTO_MONO -> "Roboto Mono"
+        AppFontOption.SYSTEM -> if (code == "en") "System (Default)" else "Sistem (Bawaan)"
     }
 
     fun paketLabel(paket: PaketKredit): String = when (paket) {

@@ -18,6 +18,7 @@ import com.example.model.Wilayah
 import com.example.ui.i18n.AppLanguage
 import com.example.ui.theme.AppAccentColor
 import com.example.ui.theme.AppDesignModel
+import com.example.ui.theme.AppFontOption
 import com.example.ui.theme.ThemeMode
 import org.json.JSONObject
 
@@ -52,6 +53,15 @@ class AppPreferences(context: Context) {
 
     fun saveDesignModel(model: AppDesignModel) {
         prefs.edit().putString(KEY_DESIGN_MODEL, model.name).apply()
+    }
+
+    fun loadFontOption(): AppFontOption {
+        val name = prefs.getString(KEY_FONT_OPTION, AppFontOption.PLUS_JAKARTA.name)
+        return runCatching { AppFontOption.valueOf(name ?: "") }.getOrDefault(AppFontOption.PLUS_JAKARTA)
+    }
+
+    fun saveFontOption(font: AppFontOption) {
+        prefs.edit().putString(KEY_FONT_OPTION, font.name).apply()
     }
 
     fun loadLastTab(defaultName: String): String {
@@ -296,6 +306,7 @@ class AppPreferences(context: Context) {
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_ACCENT_COLOR = "accent_color"
         private const val KEY_DESIGN_MODEL = "design_model"
+        private const val KEY_FONT_OPTION = "font_option"
         private const val KEY_LAST_TAB = "last_tab"
         private const val KEY_LANGUAGE = "app_language"
 

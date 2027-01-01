@@ -148,12 +148,14 @@ val BentoTegasShapes = Shapes(
 val LocalAccentColor = staticCompositionLocalOf { AppAccentColor.INDIGO }
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
 val LocalDesignModel = staticCompositionLocalOf { AppDesignModel.MATERIAL_3 }
+val LocalFontOption = staticCompositionLocalOf { AppFontOption.PLUS_JAKARTA }
 
 @Composable
 fun MyApplicationTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     accentColor: AppAccentColor = AppAccentColor.INDIGO,
     designModel: AppDesignModel = AppDesignModel.MATERIAL_3,
+    fontOption: AppFontOption = AppFontOption.PLUS_JAKARTA,
     forceLightSystemBars: Boolean = false,
     content: @Composable () -> Unit
 ) {
@@ -254,14 +256,19 @@ fun MyApplicationTheme(
         AppDesignModel.BENTO_TEGAS -> BentoTegasShapes
     }
 
+    val appTypography = remember(fontOption) {
+        buildAppTypography(fontOption)
+    }
+
     CompositionLocalProvider(
         LocalAccentColor provides accentColor,
         LocalIsDarkTheme provides isDark,
-        LocalDesignModel provides designModel
+        LocalDesignModel provides designModel,
+        LocalFontOption provides fontOption
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = Typography,
+            typography = appTypography,
             shapes = activeShapes,
             content = content
         )
