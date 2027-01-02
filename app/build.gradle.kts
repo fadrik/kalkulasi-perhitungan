@@ -16,8 +16,8 @@ android {
     applicationId = "com.app.kalkulasi"
     minSdk = 24
     targetSdk = 37
-    versionCode = 6
-    versionName = "3.5"
+    versionCode = 7
+    versionName = "3.7"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
