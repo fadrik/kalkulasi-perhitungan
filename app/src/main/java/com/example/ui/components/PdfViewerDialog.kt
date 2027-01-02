@@ -1,9 +1,7 @@
 package com.example.ui.components
 
 import android.graphics.Bitmap
-import android.graphics.pdf.PdfRenderer
 import android.net.Uri
-import android.os.ParcelFileDescriptor
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -61,7 +59,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.domain.PdfDocumentSession
 import com.example.ui.i18n.appStrings
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -99,13 +99,13 @@ fun PdfViewerDialog(
         }
     }
 
-    var rendererHolder by remember(activeSource) { mutableStateOf<Pair<ParcelFileDescriptor, PdfRenderer>?>(null) }
+    var pdfSession by remember(activeSource) { mutableStateOf<PdfDocumentSession?>(null) }
 
     DisposableEffect(activeSource) {
         onDispose {
-            runCatching { rendererHolder?.second?.close() }
-            runCatching { rendererHolder?.first?.close() }
-            rendererHolder = null
+            val toClose = pdfSession
+            pdfSession = null
+            toClose?.closeAsync()
         }
     }
 
@@ -113,54 +113,52 @@ fun PdfViewerDialog(
         isLoading = true
         errorMsg = null
         renderedBitmap = null
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val pfd = when (val src = activeSource) {
-                    is PdfSource.LocalFile -> ParcelFileDescriptor.open(src.file, ParcelFileDescriptor.MODE_READ_ONLY)
-                    is PdfSource.DocumentUri -> context.contentResolver.openFileDescriptor(src.uri, "r")
-                        ?: throw IllegalStateException(s.pdfOpenError)
+        val openResult = when (val src = activeSource) {
+            is PdfSource.LocalFile -> PdfDocumentSession.openFile(src.file)
+            is PdfSource.DocumentUri -> PdfDocumentSession.openUri(context, src.uri, s.pdfOpenError)
+        }
+        try {
+            openResult.onSuccess { session ->
+                if (pdfSession !== null && pdfSession !== session) {
+                    withContext(Dispatchers.IO) { pdfSession?.close() }
                 }
-                val renderer = PdfRenderer(pfd)
-                pfd to renderer
-            }.onSuccess { pair ->
-                rendererHolder = pair
-                pageCount = pair.second.pageCount
+                pdfSession = session
+                pageCount = session.pageCount
                 pageIndex = 0
                 if (pageCount == 0) {
                     errorMsg = s.pdfNoPagesError
                     isLoading = false
                 }
             }.onFailure { err ->
+                if (err is CancellationException) throw err
                 errorMsg = err.message ?: s.pdfOpenError
                 isLoading = false
             }
+        } catch (ce: CancellationException) {
+            openResult.getOrNull()?.let { leaked ->
+                if (pdfSession !== leaked) leaked.close()
+            }
+            throw ce
         }
     }
 
-    LaunchedEffect(rendererHolder, pageIndex) {
-        val renderer = rendererHolder?.second ?: return@LaunchedEffect
-        if (pageIndex < 0 || pageIndex >= renderer.pageCount) return@LaunchedEffect
+    LaunchedEffect(pdfSession, pageIndex) {
+        val session = pdfSession ?: return@LaunchedEffect
+        if (pageIndex < 0 || pageIndex >= session.pageCount) return@LaunchedEffect
         isLoading = true
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val page = renderer.openPage(pageIndex)
-                val renderScale = 2
-                val bitmap = Bitmap.createBitmap(
-                    page.width * renderScale,
-                    page.height * renderScale,
-                    Bitmap.Config.ARGB_8888
-                )
-                bitmap.eraseColor(android.graphics.Color.WHITE)
-                page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                page.close()
-                bitmap
-            }.onSuccess { bmp ->
-                renderedBitmap = bmp
-                isLoading = false
-            }.onFailure { err ->
-                errorMsg = err.message ?: s.pdfRenderError
-                isLoading = false
+        val renderResult = withContext(Dispatchers.IO) {
+            runCatching { session.renderPage(pageIndex) }
+        }
+        renderResult.onSuccess { bmp ->
+            renderedBitmap = bmp
+            if (bmp == null) {
+                errorMsg = s.pdfRenderError
             }
+            isLoading = false
+        }.onFailure { err ->
+            if (err is CancellationException) throw err
+            errorMsg = err.message ?: s.pdfRenderError
+            isLoading = false
         }
     }
 

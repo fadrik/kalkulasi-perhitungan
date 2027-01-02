@@ -249,10 +249,15 @@ object ScannerImageProcessor {
         val rotated = rotateBitmap(loaded, edits.rotationDegrees)
         if (rotated !== loaded) loaded.recycle()
 
-        val left = (edits.cropLeft.coerceIn(0f, 0.9f) * rotated.width).roundToInt()
-        val top = (edits.cropTop.coerceIn(0f, 0.9f) * rotated.height).roundToInt()
-        val right = (edits.cropRight.coerceIn(edits.cropLeft + 0.08f, 1f) * rotated.width).roundToInt()
-        val bottom = (edits.cropBottom.coerceIn(edits.cropTop + 0.08f, 1f) * rotated.height).roundToInt()
+        val safeCropLeft = edits.cropLeft.coerceIn(0f, 0.9f)
+        val safeCropTop = edits.cropTop.coerceIn(0f, 0.9f)
+        val safeCropRight = edits.cropRight.coerceIn(safeCropLeft + 0.08f, 1f)
+        val safeCropBottom = edits.cropBottom.coerceIn(safeCropTop + 0.08f, 1f)
+
+        val left = (safeCropLeft * rotated.width).roundToInt()
+        val top = (safeCropTop * rotated.height).roundToInt()
+        val right = (safeCropRight * rotated.width).roundToInt()
+        val bottom = (safeCropBottom * rotated.height).roundToInt()
 
         val cropW = (right - left).coerceAtLeast(1)
         val cropH = (bottom - top).coerceAtLeast(1)
@@ -390,14 +395,17 @@ object ScannerImageProcessor {
                     PdfRenderer(pfd).use { renderer ->
                         if (renderer.pageCount <= 0) return@runCatching null
                         val page = renderer.openPage(0)
-                        val ratio = page.height.toFloat() / page.width.toFloat().coerceAtLeast(1f)
-                        val w = widthPx.coerceAtLeast(64)
-                        val h = (w * ratio).roundToInt().coerceAtLeast(64)
-                        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                        bmp.eraseColor(Color.WHITE)
-                        page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                        page.close()
-                        bmp
+                        try {
+                            val ratio = page.height.toFloat() / page.width.toFloat().coerceAtLeast(1f)
+                            val w = widthPx.coerceAtLeast(64)
+                            val h = (w * ratio).roundToInt().coerceAtLeast(64)
+                            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                            bmp.eraseColor(Color.WHITE)
+                            page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                            bmp
+                        } finally {
+                            runCatching { page.close() }
+                        }
                     }
                 }
             }.getOrNull()

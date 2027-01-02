@@ -252,16 +252,31 @@ object CreditCalculator {
 
         val isSmartcash = input.isSmartcash
         val tenorBulan = if (isSmartcash) 12 else input.tenorBulan
-        val tenorTahun = tenorBulan / 12
+        if (tenorBulan <= 0) {
+            return Result.failure(IllegalArgumentException("Tenor kredit harus lebih dari 0 bulan."))
+        }
+        val tenorTahun = (tenorBulan / 12).coerceAtLeast(1)
         val effectiveJenisAsuransi = input.effectiveJenisAsuransi
         val bungaPersenInput = if (isSmartcash) 0.0 else parseDecimal(input.bungaForYear(tenorTahun))
         val provisiPersenInput = parseDecimal(input.provisiForYear(tenorTahun))
+        if (!bungaPersenInput.isFinite() || bungaPersenInput < 0.0) {
+            return Result.failure(IllegalArgumentException("Bunga tidak boleh negatif."))
+        }
+        if (!provisiPersenInput.isFinite() || provisiPersenInput < 0.0) {
+            return Result.failure(IllegalArgumentException("Provisi tidak boleh negatif."))
+        }
         val bungaTahunan = bungaPersenInput / 100.0
         val provisiPersen = provisiPersenInput / 100.0
         val admin = parseRupiah(input.adminText)
         val selectedTjh = input.tjhOption != com.example.model.TjhOption.NONE
         val tjhPerTahun = if (isSmartcash) 0.0 else input.tjhOption.nominal.toDouble()
         val asuransiLainPerTahun = parseRupiah(input.asuransiLainText)
+        if (!admin.isFinite() || admin < 0.0) {
+            return Result.failure(IllegalArgumentException("Biaya admin tidak boleh negatif."))
+        }
+        if (!asuransiLainPerTahun.isFinite() || asuransiLainPerTahun < 0.0) {
+            return Result.failure(IllegalArgumentException("Biaya asuransi lain tidak boleh negatif."))
+        }
         val effectiveAdminPH = input.isAdminPhEnabled && input.adminMasukPH
         val effectiveAsuPH = input.isAsuPhEnabled && input.asuransiMasukPH
         val effectiveADDB = if (isSmartcash) false else input.isAddbEnabled && input.pakaiADDB
@@ -292,7 +307,7 @@ object CreditCalculator {
             }
             val isAllRiskYear = tipeTahun == JenisAsuransi.ALL_RISK
             val rate = if (isSmartcash) 0.0 else getInsuranceRate(input.kategori, tipeTahun, otr, input.wilayah)
-            val dep = depreciationSchedule.getOrElse(i) { 0.70 }
+            val dep = depreciationSchedule.getOrElse(i) { depreciationSchedule.last() }
             val currentVal = otr * dep
             val basePremi = if (isSmartcash) 0.0 else currentVal * rate
             val riderRate = activeRiders.sumOf {

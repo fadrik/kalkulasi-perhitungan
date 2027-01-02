@@ -164,7 +164,9 @@ fun InsuranceProjectionScreen(
                                     putExtra(Intent.EXTRA_TEXT, text)
                                     type = "text/plain"
                                 }
-                                context.startActivity(Intent.createChooser(sendIntent, s.insuranceShareChooser))
+                                runCatching {
+                                    context.startActivity(Intent.createChooser(sendIntent, s.insuranceShareChooser))
+                                }
                             },
                             modifier = Modifier.testTag("insurance_share_button")
                         ) {

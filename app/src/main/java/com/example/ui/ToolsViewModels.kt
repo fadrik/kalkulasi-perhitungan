@@ -121,6 +121,8 @@ class InsuranceProjectionViewModel(
     }
 
     fun onCalculate() {
+        persistJob?.cancel()
+        hasPendingSave = false
         prefs?.saveInsuranceInput(_uiState.value.input)
         InsuranceProjectionCalculator.calculate(_uiState.value.input)
             .onSuccess { res ->
@@ -142,6 +144,8 @@ class InsuranceProjectionViewModel(
         input: InsuranceProjectionInput,
         result: InsuranceProjectionResult
     ) {
+        persistJob?.cancel()
+        hasPendingSave = false
         prefs?.saveInsuranceInput(input)
         _uiState.update { it.copy(input = input, result = result, otrError = null) }
     }
@@ -231,6 +235,8 @@ class InterestConverterViewModel(
     }
 
     fun onCalculate() {
+        persistJob?.cancel()
+        hasPendingSave = false
         prefs?.saveInterestInput(_uiState.value.input)
         InterestConverter.convert(_uiState.value.input)
             .onSuccess { res ->
@@ -243,13 +249,17 @@ class InterestConverterViewModel(
 
     fun onSwapWithResult() {
         val currentResult = _uiState.value.result ?: return
+        if (!currentResult.outputRateAnnual.isFinite() || currentResult.outputRateAnnual < 0.0) {
+            _uiState.update { it.copy(errorMessage = "Hasil konversi tidak valid untuk ditukar.") }
+            return
+        }
         val nextMode = if (currentResult.mode == ConversionMode.FLAT_TO_EFF) {
             ConversionMode.EFF_TO_FLAT
         } else {
             ConversionMode.FLAT_TO_EFF
         }
         val formattedRate = String.format(Locale.US, "%.4f", currentResult.outputRateAnnual)
-        updateAndPersist {
+        _uiState.update {
             it.copy(
                 input = it.input.copy(mode = nextMode, rateText = formattedRate),
                 result = null,
@@ -270,6 +280,8 @@ class InterestConverterViewModel(
         input: InterestConversionInput,
         result: InterestConversionResult
     ) {
+        persistJob?.cancel()
+        hasPendingSave = false
         prefs?.saveInterestInput(input)
         _uiState.update { it.copy(input = input, result = result, errorMessage = null) }
     }

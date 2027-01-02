@@ -53,11 +53,13 @@ object AmortizationCalculator {
         val exactInstallment = basePrincipal + baseInterest
         val targetInstallment = result.angsuranBulat
 
-        // Use rounded installment for regular rows when it doesn't exceed remaining totals badly
-        // or produce negative interest on 0% loans.
+        // Use rounded installment for regular rows when it matches rounding up to Rp 1.000
+        // (allowing up to Rp 2 from integer-division truncation of basePrincipal + baseInterest)
+        // and won't exhaust total flat interest before the final active installment.
+        val roundingDelta = targetInstallment - exactInstallment
         val canAlignWithRounded = totalInterest > 0L &&
-            targetInstallment >= exactInstallment &&
-            targetInstallment - exactInstallment <= 1000L
+            roundingDelta in 0L..1002L &&
+            roundingDelta * (tenor - 1).coerceAtLeast(0) <= totalInterest
 
         fun regularSplit(remPrincipal: Long, remInterest: Long): Pair<Long, Long> {
             if (!canAlignWithRounded) {

@@ -18,6 +18,7 @@ import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import com.google.firebase.ai.type.thinkingConfig
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -31,6 +32,7 @@ import kotlinx.coroutines.withTimeout
 private const val TAG = "GeminiAssistantVM"
 private const val PRIMARY_TIMEOUT_MS = 25_000L
 private const val FALLBACK_TIMEOUT_MS = 35_000L
+private const val MAX_HISTORY_MESSAGES = 20
 
 private val TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:429|503|504)\\b")
 private val NON_TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:400|401|403)\\b")
@@ -102,6 +104,15 @@ class GeminiAssistantViewModel : ViewModel() {
     private var nextSpeakEventId = 1L
     private val conversationHistory = mutableListOf<Content>()
     private var pendingRetryRequest: PendingRetryRequest? = null
+    private var activeRequestJob: Job? = null
+
+    private fun appendHistoryTurn(userText: String, modelText: String) {
+        conversationHistory.add(content("user") { text(userText) })
+        conversationHistory.add(content("model") { text(modelText) })
+        while (conversationHistory.size > MAX_HISTORY_MESSAGES) {
+            conversationHistory.removeAt(0)
+        }
+    }
 
     private val sharedSystemInstruction: Content by lazy {
         content {
@@ -331,7 +342,8 @@ class GeminiAssistantViewModel : ViewModel() {
 
         val historySnapshot = conversationHistory.toList()
 
-        viewModelScope.launch {
+        activeRequestJob?.cancel()
+        activeRequestJob = viewModelScope.launch {
             try {
                 val replyText = runWithFallback(primaryModel, fallbackModel) { model ->
                     _uiState.update { it.copy(responseState = AiResponseState.Loading) }
@@ -350,8 +362,7 @@ class GeminiAssistantViewModel : ViewModel() {
                 }
 
                 if (replyText.isNotBlank()) {
-                    conversationHistory.add(content("user") { text(promptForModel) })
-                    conversationHistory.add(content("model") { text(replyText) })
+                    appendHistoryTurn(promptForModel, replyText)
                     pendingRetryRequest = null
                     val assistantMsg = AiChatMessage(
                         id = nextMessageId++,
@@ -554,7 +565,8 @@ class GeminiAssistantViewModel : ViewModel() {
         genericErrorMessage: String,
         onActionCalculated: (AiCalculationAction) -> Unit
     ) {
-        viewModelScope.launch {
+        activeRequestJob?.cancel()
+        activeRequestJob = viewModelScope.launch {
             try {
                 val jsonString = runWithFallback(primaryStructuredModel, fallbackStructuredModel) { model ->
                     _uiState.update { it.copy(responseState = AiResponseState.Loading) }
@@ -591,8 +603,7 @@ class GeminiAssistantViewModel : ViewModel() {
                 val userTextForHistory = outcome.transcript ?: _uiState.value.messages
                     .lastOrNull { it.isUser }?.text.orEmpty()
                 if (userTextForHistory.isNotBlank()) {
-                    conversationHistory.add(content("user") { text(userTextForHistory) })
-                    conversationHistory.add(content("model") { text(outcome.replyText) })
+                    appendHistoryTurn(userTextForHistory, outcome.replyText)
                 }
 
                 pendingRetryRequest = null
@@ -652,6 +663,8 @@ class GeminiAssistantViewModel : ViewModel() {
     }
 
     fun clearConversation() {
+        activeRequestJob?.cancel()
+        activeRequestJob = null
         conversationHistory.clear()
         pendingRetryRequest = null
         _uiState.value = GeminiAssistantUiState()

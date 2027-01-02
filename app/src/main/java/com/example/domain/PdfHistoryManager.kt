@@ -15,6 +15,7 @@ import java.io.FileOutputStream
 import java.util.UUID
 
 const val MAX_PDF_HISTORY_ITEMS = 15
+const val MAX_PDF_HISTORY_FILE_BYTES = 50L * 1024L * 1024L
 
 data class PdfHistoryEntry(
     val id: String,
@@ -129,7 +130,17 @@ object PdfHistoryManager {
                 ?: return@runCatching false
             input.use { inStream ->
                 FileOutputStream(destFile).use { outStream ->
-                    inStream.copyTo(outStream)
+                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                    var totalBytes = 0L
+                    while (true) {
+                        val read = inStream.read(buffer)
+                        if (read <= 0) break
+                        totalBytes += read
+                        if (totalBytes > MAX_PDF_HISTORY_FILE_BYTES) {
+                            return@runCatching false
+                        }
+                        outStream.write(buffer, 0, read)
+                    }
                 }
             }
             destFile.exists() && destFile.length() > 0L
@@ -274,8 +285,10 @@ object PdfHistoryManager {
             for (i in 0 until array.length()) {
                 val obj = array.optJSONObject(i) ?: continue
                 val id = obj.optString("id").takeIf { it.isNotBlank() } ?: continue
-                val fileName = obj.optString("fileName").takeIf { it.isNotBlank() } ?: "$id.pdf"
-                val file = File(dir, fileName)
+                val rawFileName = obj.optString("fileName").takeIf { it.isNotBlank() } ?: "$id.pdf"
+                val safeFileName = File(rawFileName).name.takeIf { it.isNotBlank() && it != "." && it != ".." } ?: continue
+                val file = File(dir, safeFileName)
+                if (file.parentFile?.canonicalPath != dir.canonicalPath) continue
                 add(
                     PdfHistoryEntry(
                         id = id,

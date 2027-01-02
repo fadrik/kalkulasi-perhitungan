@@ -104,7 +104,9 @@ fun AmortizationScheduleSheet(
             putExtra(Intent.EXTRA_TEXT, text)
             type = "text/plain"
         }
-        context.startActivity(Intent.createChooser(sendIntent, s.amortShareChooser))
+        runCatching {
+            context.startActivity(Intent.createChooser(sendIntent, s.amortShareChooser))
+        }
     }
 
     fun generateAndPreviewPdf() {

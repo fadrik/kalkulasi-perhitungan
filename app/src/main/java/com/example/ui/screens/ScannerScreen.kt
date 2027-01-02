@@ -147,8 +147,8 @@ fun ScannerScreen(
     var renameTargetDoc by remember { mutableStateOf<SavedScanDocument?>(null) }
     var deleteTargetDoc by remember { mutableStateOf<SavedScanDocument?>(null) }
     var showClearDraftConfirm by remember { mutableStateOf(false) }
-    var exportSourceFile by remember { mutableStateOf<File?>(null) }
-    var pendingCameraFile by remember { mutableStateOf<File?>(null) }
+    var exportSourceFilePath by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingCameraFilePath by rememberSaveable { mutableStateOf<String?>(null) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
 
     suspend fun refreshSavedDocs() {
@@ -162,8 +162,9 @@ fun ScannerScreen(
     val takePictureLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success ->
-        val file = pendingCameraFile
-        pendingCameraFile = null
+        val path = pendingCameraFilePath
+        pendingCameraFilePath = null
+        val file = path?.let(::File)
         if (success && file != null) {
             scope.launch {
                 isBusy = true
@@ -181,6 +182,8 @@ fun ScannerScreen(
                     snackbarHostState.showSnackbar(s.scannerCameraReadError)
                 }
             }
+        } else if (file != null) {
+            runCatching { file.delete() }
         }
     }
 
@@ -188,7 +191,7 @@ fun ScannerScreen(
         runCatching {
             val tempFile = ScannerImageProcessor.createTempCameraFile(context)
             val uri = ScannerImageProcessor.getFileProviderUri(context, tempFile)
-            pendingCameraFile = tempFile
+            pendingCameraFilePath = tempFile.absolutePath
             takePictureLauncher.launch(uri)
         }.onFailure { err ->
             scope.launch {
@@ -238,8 +241,9 @@ fun ScannerScreen(
     val createPdfDocLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/pdf")
     ) { targetUri ->
-        val src = exportSourceFile
-        exportSourceFile = null
+        val srcPath = exportSourceFilePath
+        exportSourceFilePath = null
+        val src = srcPath?.let(::File)
         if (targetUri != null && src != null) {
             scope.launch {
                 ScannerImageProcessor.copyPdfToUri(context, src, targetUri)
@@ -583,7 +587,7 @@ fun ScannerScreen(
                                 onShare = { ScannerImageProcessor.sharePdfFile(context, doc.file) },
                                 onRename = { renameTargetDoc = doc },
                                 onSaveCopy = {
-                                    exportSourceFile = doc.file
+                                    exportSourceFilePath = doc.file.absolutePath
                                     createPdfDocLauncher.launch("${doc.name}.pdf")
                                 },
                                 onDelete = { deleteTargetDoc = doc }

@@ -65,8 +65,9 @@ object InterestConverter {
         var rate = 0.01
 
         for (i in 0 until 100) {
-            if (abs(rate) < 1e-12) break
+            if (abs(rate) < 1e-12 || 1.0 + rate <= 0.0) break
             val pow = (1.0 + rate).pow(nper)
+            if (!pow.isFinite()) break
             val num = pv * pow + pmt * (1.0 + rate * whenVal) * (pow - 1.0) / rate + fv
 
             val powMinusOne = (1.0 + rate).pow(nper - 1.0)
@@ -79,9 +80,10 @@ object InterestConverter {
                 )
             val den = denPart1 + denPart2
 
-            if (abs(den) < 1e-15) break
+            if (abs(den) < 1e-15 || !den.isFinite()) break
 
             val newRate = rate - num / den
+            if (!newRate.isFinite() || newRate <= -1.0) break
             if (abs(newRate - rate) < 1e-10) {
                 rate = newRate
                 break
@@ -117,15 +119,29 @@ object InterestConverter {
     fun convert(input: InterestConversionInput): Result<InterestConversionResult> {
         val rate = CreditCalculator.parseDecimal(input.rateText)
         val tenor = input.tenorBulanText.trim().toIntOrNull()
-        if (input.rateText.isBlank() || tenor == null || tenor <= 0) {
+        if (input.rateText.isBlank() || !rate.isFinite() || rate < 0.0 || tenor == null || tenor <= 0 || tenor > 600) {
             return Result.failure(
                 IllegalArgumentException("Mohon masukkan nilai bunga dan tenor yang valid.")
+            )
+        }
+        if (input.mode == ConversionMode.FLAT_TO_EFF &&
+            input.timing == InstallmentTiming.ADDM &&
+            tenor == 1 &&
+            rate > 0.0
+        ) {
+            return Result.failure(
+                IllegalArgumentException("Konversi Flat ke Efektif ADDM tidak berlaku untuk tenor 1 bulan.")
             )
         }
 
         val resultRate = when (input.mode) {
             ConversionMode.FLAT_TO_EFF -> hitungEffectiveRate(rate, tenor, input.timing)
             ConversionMode.EFF_TO_FLAT -> hitungFlatRate(rate, tenor, input.timing)
+        }
+        if (!resultRate.isFinite() || resultRate < 0.0) {
+            return Result.failure(
+                IllegalArgumentException("Tidak dapat mengonversi nilai bunga untuk kombinasi input tersebut.")
+            )
         }
 
         return Result.success(

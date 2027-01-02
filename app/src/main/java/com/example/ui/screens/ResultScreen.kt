@@ -142,7 +142,9 @@ fun ResultScreen(
             type = "text/plain"
         }
         val chooser = Intent.createChooser(sendIntent, s.resultShareChooser)
-        context.startActivity(chooser)
+        runCatching {
+            context.startActivity(chooser)
+        }
     }
 
     fun copyShareText() {

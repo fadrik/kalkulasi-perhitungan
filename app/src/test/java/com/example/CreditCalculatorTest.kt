@@ -399,4 +399,13 @@ class CreditCalculatorTest {
         assertEquals(KategoriKendaraan.LCV, defaultInput.kategori)
         assertEquals(JenisAsuransi.TLO, defaultInput.jenisAsuransi)
     }
+
+    @Test
+    fun rejectsInvalidTenorAndNegativeInputs() {
+        assertTrue(CreditCalculator.calculate(CreditSimulationInput(otrText = "250000000", tenorBulan = 0)).isFailure)
+        assertTrue(CreditCalculator.calculate(CreditSimulationInput(otrText = "250000000", bungaText = "-2")).isFailure)
+        assertTrue(CreditCalculator.calculate(CreditSimulationInput(otrText = "250000000", provisiText = "-1")).isFailure)
+        assertTrue(CreditCalculator.calculate(CreditSimulationInput(otrText = "250000000", adminText = "-500000")).isFailure)
+        assertTrue(CreditCalculator.calculate(CreditSimulationInput(otrText = "250000000", asuransiLainText = "-100000")).isFailure)
+    }
 }

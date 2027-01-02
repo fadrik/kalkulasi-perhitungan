@@ -406,6 +406,8 @@ class CreditSimulationViewModel(
         result: CreditSimulationResult,
         openResultScreen: Boolean = false
     ) {
+        persistJob?.cancel()
+        hasPendingSave = false
         prefs?.saveCreditInput(input)
         val allResults = CreditCalculator.calculateAllTenors(input)
             .getOrElse { emptyMap() } + (result.tenorTahun to result)

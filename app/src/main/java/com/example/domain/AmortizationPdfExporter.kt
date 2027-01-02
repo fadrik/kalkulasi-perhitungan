@@ -177,7 +177,9 @@ object AmortizationPdfExporter {
             putExtra(Intent.EXTRA_SUBJECT, title)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(shareIntent, labelsFor(isEnglish).chooserTitle))
+        runCatching {
+            context.startActivity(Intent.createChooser(shareIntent, labelsFor(isEnglish).chooserTitle))
+        }
     }
 
     fun printOrSavePdf(

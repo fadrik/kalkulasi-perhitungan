@@ -2,9 +2,7 @@ package com.example.ui.screens
 
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.pdf.PdfRenderer
 import android.net.Uri
-import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -91,6 +89,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.domain.MAX_PDF_HISTORY_ITEMS
+import com.example.domain.PdfDocumentSession
 import com.example.domain.PdfHistoryEntry
 import com.example.domain.PdfHistoryManager
 import com.example.domain.ScannerImageProcessor
@@ -100,6 +99,7 @@ import com.example.ui.components.appCardBorder
 import com.example.ui.components.appCardTonalElevation
 import com.example.ui.i18n.appLanguage
 import com.example.ui.i18n.appStrings
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -127,16 +127,17 @@ fun PdfViewerScreen(
     var errorMsg by remember(selectedUri) { mutableStateOf<String?>(null) }
     var scale by remember(selectedUri, pageIndex) { mutableFloatStateOf(1f) }
     var offset by remember(selectedUri, pageIndex) { mutableStateOf(Offset.Zero) }
-    var rendererHolder by remember(selectedUri) { mutableStateOf<Pair<ParcelFileDescriptor, PdfRenderer>?>(null) }
+    var pdfSession by remember(selectedUri) { mutableStateOf<PdfDocumentSession?>(null) }
 
     var historyEntries by remember { mutableStateOf<List<PdfHistoryEntry>>(emptyList()) }
     var renameTarget by remember { mutableStateOf<PdfHistoryEntry?>(null) }
     var deleteTarget by remember { mutableStateOf<PdfHistoryEntry?>(null) }
     var showClearAllConfirm by remember { mutableStateOf(false) }
     var viewerMenuExpanded by remember { mutableStateOf(false) }
-    var exportTargetEntry by remember { mutableStateOf<PdfHistoryEntry?>(null) }
-    var exportFallbackUri by remember { mutableStateOf<Uri?>(null) }
+    var exportTargetEntryId by rememberSaveable { mutableStateOf<String?>(null) }
+    var exportFallbackUriString by rememberSaveable { mutableStateOf<String?>(null) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    var rawDocumentName by remember(selectedUri) { mutableStateOf<String?>(null) }
 
     BackHandler(enabled = selectedUri != null) {
         onUriSelected(null)
@@ -163,12 +164,18 @@ fun PdfViewerScreen(
     val createPdfCopyLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/pdf")
     ) { targetUri ->
-        val entry = exportTargetEntry
-        val fallbackUri = exportFallbackUri
-        exportTargetEntry = null
-        exportFallbackUri = null
+        val entryId = exportTargetEntryId
+        val fallbackUri = exportFallbackUriString?.let { runCatching { Uri.parse(it) }.getOrNull() }
+        exportTargetEntryId = null
+        exportFallbackUriString = null
         if (targetUri != null) {
             scope.launch {
+                val entry = if (entryId != null) {
+                    historyEntries.firstOrNull { it.id == entryId }
+                        ?: PdfHistoryManager.loadHistory(context).firstOrNull { it.id == entryId }
+                } else {
+                    null
+                }
                 val res = when {
                     entry != null -> PdfHistoryManager.saveEntryCopyToUri(context, entry, targetUri)
                     fallbackUri != null -> PdfHistoryManager.saveRawUriCopyToUri(context, fallbackUri, targetUri)
@@ -180,19 +187,6 @@ fun PdfViewerScreen(
                     snackbarHostState.showSnackbar(err.message ?: s.scannerSaveCopyError)
                 }
             }
-        }
-    }
-
-    val rawDocumentName = remember(selectedUri, s.pdfDefaultDocName) {
-        if (selectedUri == null) {
-            null
-        } else {
-            runCatching {
-                context.contentResolver.query(selectedUri, null, null, null, null)?.use { cursor ->
-                    val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    if (cursor.moveToFirst() && nameIndex >= 0) cursor.getString(nameIndex) else null
-                }
-            }.getOrNull() ?: s.pdfDefaultDocName
         }
     }
 
@@ -210,17 +204,17 @@ fun PdfViewerScreen(
         }
     }
 
-    val topBarDocTitle = remember(selectedUri, activeHistoryEntry, rawDocumentName, s.pdfViewerTitle) {
+    val topBarDocTitle = remember(selectedUri, activeHistoryEntry, rawDocumentName, s.pdfViewerTitle, s.pdfDefaultDocName) {
         when {
             selectedUri == null -> s.pdfViewerTitle
             activeHistoryEntry != null -> "${activeHistoryEntry.displayName}.pdf"
-            else -> rawDocumentName ?: s.pdfViewerTitle
+            else -> rawDocumentName ?: s.pdfDefaultDocName
         }
     }
 
     fun launchSaveEntry(entry: PdfHistoryEntry) {
-        exportTargetEntry = entry
-        exportFallbackUri = null
+        exportTargetEntryId = entry.id
+        exportFallbackUriString = null
         val suggested = "${ScannerImageProcessor.sanitizeFileName(entry.displayName)}.pdf"
         createPdfCopyLauncher.launch(suggested)
     }
@@ -230,8 +224,8 @@ fun PdfViewerScreen(
         if (entry != null) {
             launchSaveEntry(entry)
         } else if (selectedUri != null) {
-            exportTargetEntry = null
-            exportFallbackUri = selectedUri
+            exportTargetEntryId = null
+            exportFallbackUriString = selectedUri.toString()
             val suggested = "${ScannerImageProcessor.sanitizeFileName(rawDocumentName ?: s.pdfDefaultDocName)}.pdf"
             createPdfCopyLauncher.launch(suggested)
         }
@@ -255,14 +249,15 @@ fun PdfViewerScreen(
 
     DisposableEffect(selectedUri) {
         onDispose {
-            runCatching { rendererHolder?.second?.close() }
-            runCatching { rendererHolder?.first?.close() }
-            rendererHolder = null
+            val toClose = pdfSession
+            pdfSession = null
+            toClose?.closeAsync()
         }
     }
 
-    LaunchedEffect(selectedUri) {
+    LaunchedEffect(selectedUri, s.pdfDefaultDocName) {
         if (selectedUri == null) {
+            rawDocumentName = null
             pageCount = 0
             renderedBitmap = null
             errorMsg = null
@@ -274,60 +269,66 @@ fun PdfViewerScreen(
         errorMsg = null
         renderedBitmap = null
 
-        val openResult = withContext(Dispatchers.IO) {
+        val resolvedName = withContext(Dispatchers.IO) {
             runCatching {
-                val pfd = context.contentResolver.openFileDescriptor(selectedUri, "r")
-                    ?: throw IllegalStateException(s.pdfOpenError)
-                val renderer = PdfRenderer(pfd)
-                pfd to renderer
-            }
+                context.contentResolver.query(selectedUri, null, null, null, null)?.use { cursor ->
+                    val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (cursor.moveToFirst() && nameIndex >= 0) cursor.getString(nameIndex) else null
+                }
+            }.getOrNull() ?: s.pdfDefaultDocName
         }
+        rawDocumentName = resolvedName
 
-        openResult.onSuccess { pair ->
-            rendererHolder = pair
-            pageCount = pair.second.pageCount
-            pageIndex = 0
-            if (pageCount == 0) {
-                errorMsg = s.pdfNoPagesError
+        val openResult = PdfDocumentSession.openUri(context, selectedUri, s.pdfOpenError)
+        try {
+            openResult.onSuccess { session ->
+                if (pdfSession !== null && pdfSession !== session) {
+                    pdfSession?.closeAsync()
+                }
+                pdfSession = session
+                pageCount = session.pageCount
+                pageIndex = 0
+                if (pageCount == 0) {
+                    errorMsg = s.pdfNoPagesError
+                    isLoading = false
+                } else {
+                    historyEntries = PdfHistoryManager.recordOpenedPdf(
+                        context = context,
+                        uri = selectedUri,
+                        rawDisplayName = resolvedName,
+                        pageCount = session.pageCount
+                    )
+                }
+            }.onFailure { err ->
+                if (err is CancellationException) throw err
+                errorMsg = err.message ?: s.pdfOpenError
                 isLoading = false
-            } else {
-                historyEntries = PdfHistoryManager.recordOpenedPdf(
-                    context = context,
-                    uri = selectedUri,
-                    rawDisplayName = rawDocumentName ?: s.pdfDefaultDocName,
-                    pageCount = pair.second.pageCount
-                )
             }
-        }.onFailure { err ->
-            errorMsg = err.message ?: s.pdfOpenError
-            isLoading = false
+        } catch (ce: CancellationException) {
+            openResult.getOrNull()?.let { leaked ->
+                if (pdfSession !== leaked) leaked.closeAsync()
+            }
+            throw ce
         }
     }
 
-    LaunchedEffect(rendererHolder, pageIndex) {
-        val renderer = rendererHolder?.second ?: return@LaunchedEffect
-        if (pageIndex < 0 || pageIndex >= renderer.pageCount) return@LaunchedEffect
+    LaunchedEffect(pdfSession, pageIndex) {
+        val session = pdfSession ?: return@LaunchedEffect
+        if (pageIndex < 0 || pageIndex >= session.pageCount) return@LaunchedEffect
         isLoading = true
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val page = renderer.openPage(pageIndex)
-                val renderScale = 2
-                val bitmap = Bitmap.createBitmap(
-                    page.width * renderScale,
-                    page.height * renderScale,
-                    Bitmap.Config.ARGB_8888
-                )
-                bitmap.eraseColor(android.graphics.Color.WHITE)
-                page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                page.close()
-                bitmap
-            }.onSuccess { bmp ->
-                renderedBitmap = bmp
-                isLoading = false
-            }.onFailure { err ->
-                errorMsg = err.message ?: s.pdfRenderError
-                isLoading = false
+        val renderResult = withContext(Dispatchers.IO) {
+            runCatching { session.renderPage(pageIndex) }
+        }
+        renderResult.onSuccess { bmp ->
+            renderedBitmap = bmp
+            if (bmp == null) {
+                errorMsg = s.pdfRenderError
             }
+            isLoading = false
+        }.onFailure { err ->
+            if (err is CancellationException) throw err
+            errorMsg = err.message ?: s.pdfRenderError
+            isLoading = false
         }
     }
 

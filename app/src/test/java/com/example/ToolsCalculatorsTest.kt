@@ -105,4 +105,23 @@ class ToolsCalculatorsTest {
         )
         assertTrue(invalid.isFailure)
     }
+
+    @Test
+    fun interestConverterRejectsNegativeRateExtremeTenorAndOneMonthAddm() {
+        assertTrue(
+            InterestConverter.convert(
+                InterestConversionInput(mode = ConversionMode.FLAT_TO_EFF, timing = InstallmentTiming.ADDM, rateText = "-5", tenorBulanText = "12")
+            ).isFailure
+        )
+        assertTrue(
+            InterestConverter.convert(
+                InterestConversionInput(mode = ConversionMode.FLAT_TO_EFF, timing = InstallmentTiming.ADDB, rateText = "5", tenorBulanText = "1200")
+            ).isFailure
+        )
+        assertTrue(
+            InterestConverter.convert(
+                InterestConversionInput(mode = ConversionMode.FLAT_TO_EFF, timing = InstallmentTiming.ADDM, rateText = "5", tenorBulanText = "1")
+            ).isFailure
+        )
+    }
 }
