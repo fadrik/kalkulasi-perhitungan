@@ -61,7 +61,8 @@ private val SplashTrack = Color(0xFFE9EFF8)
 @Composable
 fun SplashScreen(
     onFinished: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isReady: Boolean = true
 ) {
     val s = appStrings()
     val logoScale = remember { Animatable(0.88f) }
@@ -70,11 +71,12 @@ fun SplashScreen(
     val textOffsetY = remember { Animatable(24f) }
     val progress = remember { Animatable(0f) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(isReady) {
+        if (!isReady) return@LaunchedEffect
         launch {
             logoAlpha.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing)
+                animationSpec = tween(durationMillis = 340, easing = FastOutSlowInEasing)
             )
         }
         launch {
@@ -87,28 +89,28 @@ fun SplashScreen(
             )
         }
         launch {
-            delay(180)
+            delay(140)
             launch {
                 textAlpha.animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(durationMillis = 460, easing = FastOutSlowInEasing)
+                    animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing)
                 )
             }
             launch {
                 textOffsetY.animateTo(
                     targetValue = 0f,
-                    animationSpec = tween(durationMillis = 460, easing = FastOutSlowInEasing)
+                    animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing)
                 )
             }
         }
         launch {
-            delay(220)
+            delay(160)
             progress.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 2450, easing = FastOutSlowInEasing)
+                animationSpec = tween(durationMillis = 2000, easing = FastOutSlowInEasing)
             )
         }
-        delay(2800)
+        delay(2300)
         onFinished()
     }
 

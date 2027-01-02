@@ -2,6 +2,10 @@ package com.example
 
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.View
+import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -121,14 +125,35 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         configureAppCheck(this, intent)
         enableEdgeToEdge()
+
+        var firstSplashDone by mutableStateOf(savedInstanceState != null)
+        if (!firstSplashDone) {
+            val contentView = findViewById<View>(android.R.id.content)
+            contentView.viewTreeObserver.addOnPreDrawListener(
+                object : ViewTreeObserver.OnPreDrawListener {
+                    override fun onPreDraw(): Boolean {
+                        return if (firstSplashDone) {
+                            contentView.viewTreeObserver.removeOnPreDrawListener(this)
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                }
+            )
+            Handler(Looper.getMainLooper()).postDelayed({
+                firstSplashDone = true
+            }, 1000L)
+        }
+
         setContent {
-            SimulasiKreditApp()
+            SimulasiKreditApp(firstSplashDone = firstSplashDone)
         }
     }
 }
 
 @Composable
-private fun SimulasiKreditApp() {
+private fun SimulasiKreditApp(firstSplashDone: Boolean = true) {
     val context = LocalContext.current
     val prefs = remember { AppPreferences(context) }
 
@@ -140,9 +165,8 @@ private fun SimulasiKreditApp() {
     var showSplash by rememberSaveable { mutableStateOf(true) }
     var mountMainContent by remember { mutableStateOf(!showSplash) }
 
-    LaunchedEffect(Unit) {
-        if (!mountMainContent) {
-            withFrameNanos { }
+    LaunchedEffect(firstSplashDone) {
+        if (firstSplashDone && !mountMainContent) {
             withFrameNanos { }
             mountMainContent = true
         }
@@ -199,7 +223,10 @@ private fun SimulasiKreditApp() {
                 enter = EnterTransition.None,
                 exit = fadeOut(animationSpec = tween(300))
             ) {
-                SplashScreen(onFinished = { showSplash = false })
+                SplashScreen(
+                    onFinished = { showSplash = false },
+                    isReady = firstSplashDone
+                )
             }
         }
     }
